@@ -26,12 +26,14 @@
                 </p>
                 @if($mail)
                     <x-ui.input name="login" label="بريد تسجيل الدخول إلى SMTP" type="email" dir="ltr" maxlength="255"
-                        autocomplete="off" placeholder="username@smtp-brevo.com" :value="$card['login']"/>
+                        autocomplete="off" placeholder="username@smtp-brevo.com" :value="$card['login']" hint="اسم مستخدم SMTP الموجود في صفحة SMTP & API داخل حساب Brevo."/>
                     <x-ui.input name="sender_email" label="بريد المرسل المعتمد" type="email" dir="ltr" maxlength="255"
-                        autocomplete="off" placeholder="info@example.com" :value="$card['sender_email']"/>
+                        autocomplete="off" placeholder="no-reply@yourdomain.com" :value="$card['sender_email']" hint="يجب أن يكون بريدًا موثّقًا ومفعّلًا ضمن قائمة المرسلين في Brevo."/>
                 @endif
                 <x-ui.input name="sender_name" :label="$mail?'اسم المرسل الظاهر في البريد':'اسم المرسل المعتمد في تقنيات'"
-                    maxlength="100" autocomplete="off" :value="$card['sender_name']"/>
+                    maxlength="100" autocomplete="off" :value="$card['sender_name']"
+                    :placeholder="$mail?'مثال: معلم الحاسب':'مثال: MoalemCS'"
+                    :hint="$mail?'الاسم الذي يراه المعلم كمرسل في صندوق الوارد.':'يجب مطابقة اسم المرسل المعتمد حرفيًا في حساب تقنيات.'"/>
                 <div>
                     <div class="mb-1 flex flex-wrap items-center justify-between gap-1">
                         <label class="text-xs font-medium text-ink-secondary" for="{{ $key }}-secret">{{ $mail?'مفتاح SMTP':'رمز الوصول (Bearer Token)' }}</label>

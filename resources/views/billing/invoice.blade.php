@@ -50,7 +50,7 @@
                     @can('manage-billing')
                         <form class="print:hidden flex flex-wrap items-end gap-2" method="post" action="{{ route('subscriptions.limit',$subscription) }}">
                             @csrf @method('PUT')
-                            <div class="w-32"><x-ui.input type="number" label="حد الأجهزة" name="device_limit" :value="$subscription->device_limit" min="1" max="50" required/></div>
+                            <div class="w-40"><x-ui.input type="number" label="حد الأجهزة" name="device_limit" :value="$subscription->device_limit" min="1" max="50" placeholder="مثال: 4" hint="بين 1 و 50 جهازًا." required/></div>
                             <x-ui.button type="submit">حفظ الحد</x-ui.button>
                             <x-ui.button variant="outline" :href="route('users.devices',$invoice->user_id)">أجهزة المعلم</x-ui.button>
                         </form>

@@ -13,24 +13,44 @@
               action="{{ $item->exists ? route('academics.update',[$section,$item->id]) : route('academics.store',$section) }}">
             @csrf
             @if($item->exists) @method('PUT') @endif
-            <x-ui.input label="الاسم" name="name" required maxlength="120" :value="old('name',$item->name)" :placeholder="'مثال: '.$section->example()"/>
-            <label class="text-xs font-medium text-ink-secondary">الحالة
-                <select name="is_active" class="ds-focus mt-1.5 w-full block h-11 px-4 text-sm rounded-control bg-surface-subtle">
-                    <option value="1">نشط</option>
-                    <option value="0" @selected(!old('is_active',$item->is_active??true))>غير نشط</option>
-                </select>
-            </label>
-            @if($key = $section->foreignKey())
-                <label class="text-xs font-medium text-ink-secondary sm:col-span-2">{{ $section->parent()->title() }}
-                    <select name="{{ $key }}" required class="ds-focus mt-1.5 w-full block h-11 px-4 text-sm rounded-control bg-surface-subtle">
-                        <option value="">اختر {{ $section->parent()->singular() }}</option>
-                        @include('academics.parents',['selected'=>old($key,$item->{$key} ?? request()->integer('parent'))])
+            <x-ui.input
+                label="الاسم"
+                name="name"
+                required
+                maxlength="120"
+                :value="old('name',$item->name)"
+                :placeholder="'مثال: '.$section->example()"
+                :hint="match($section) {
+                    AcademicSection::Years => 'أدخل اسم السنة الدراسية كما يظهر في التقويم (مثال: 1447 هـ أو 2026-2027).',
+                    AcademicSection::Terms => 'اسم الفصل الدراسي بوضوح (مثال: الفصل الدراسي الأول).',
+                    AcademicSection::Stages => 'اسم المرحلة التعليمية (مثال: المرحلة المتوسطة أو الثانوية).',
+                    AcademicSection::Grades => 'اسم الصف داخل المرحلة (مثال: الأول ثانوي أو الثاني متوسط).',
+                    AcademicSection::Courses => 'اسم المقرر الدراسي كما سيظهر للمعلمين (مثال: تقنية رقمية 1).',
+                }"
+            />
+            <div>
+                <label class="text-xs font-medium text-ink-secondary">الحالة
+                    <select name="is_active" class="ds-focus mt-1 w-full block h-9 px-3 text-sm rounded-control border border-line bg-canvas focus:border-brand-saudi">
+                        <option value="1">نشط</option>
+                        <option value="0" @selected(!old('is_active',$item->is_active??true))>غير نشط</option>
                     </select>
                 </label>
+                <p class="mt-1 text-xs text-ink-muted">العناصر غير النشطة تبقى محفوظة للإدارة ولا تظهر للمعلمين.</p>
+            </div>
+            @if($key = $section->foreignKey())
+                <div class="sm:col-span-2">
+                    <label class="text-xs font-medium text-ink-secondary">{{ $section->parent()->title() }}
+                        <select name="{{ $key }}" required class="ds-focus mt-1 w-full block h-9 px-3 text-sm rounded-control border border-line bg-canvas focus:border-brand-saudi">
+                            <option value="">اختر {{ $section->parent()->singular() }}</option>
+                            @include('academics.parents',['selected'=>old($key,$item->{$key} ?? request()->integer('parent'))])
+                        </select>
+                    </label>
+                    <p class="mt-1 text-xs text-ink-muted">اربط هذا {{ $section->singular() }} بـ {{ $section->parent()->singular() }} الصحيح لترتيب الهيكل الدراسي.</p>
+                </div>
             @endif
             @if($section->dated())
-                <x-ui.input label="تاريخ البداية" type="date" name="starts_on" :value="old('starts_on',$item->starts_on)" dir="ltr" required/>
-                <x-ui.input label="تاريخ النهاية" type="date" name="ends_on" :value="old('ends_on',$item->ends_on)" dir="ltr" required/>
+                <x-ui.input label="تاريخ البداية" type="date" name="starts_on" :value="old('starts_on',$item->starts_on)" dir="ltr" required hint="تاريخ بداية الإتاحة الفعلي (بالتقويم الميلادي)."/>
+                <x-ui.input label="تاريخ النهاية" type="date" name="ends_on" :value="old('ends_on',$item->ends_on)" dir="ltr" required hint="تاريخ انتهاء الفترة، ويجب أن يكون بعد تاريخ البداية."/>
             @endif
             @if($section === AcademicSection::Courses)
                 @php

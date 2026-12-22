@@ -8,9 +8,9 @@
                 <p class="text-sm text-ink-secondary mt-1">اكتب عنوانًا مختصرًا وأضف التفاصيل التي تساعد على حل الطلب.</p>
             </div>
             @can('admin')
-                <x-ui.input type="email" name="email" label="بريد المعلم" dir="ltr" required maxlength="255" :value="old('email',$email)" autocomplete="off" placeholder="teacher@example.com"/>
+                <x-ui.input type="email" name="email" label="بريد المعلم" dir="ltr" required maxlength="255" :value="old('email',$email)" autocomplete="off" placeholder="teacher@example.com" hint="أدخل البريد الإلكتروني المسجّل لحساب المعلم صاحب التذكرة."/>
             @endcan
-            <x-ui.input name="subject" label="عنوان التذكرة" required maxlength="150" :value="old('subject')" placeholder="مثال · تعذّر تحميل ملف الدرس"/>
+            <x-ui.input name="subject" label="عنوان التذكرة" required maxlength="150" :value="old('subject')" placeholder="مثال: تعذّر تحميل ملف عرض الدرس الأول" hint="لخّص المشكلة أو الطلب في جملة قصيرة وواضحة."/>
             <div class="grid sm:grid-cols-2 gap-4">
                 @foreach(['category'=>['القسم',App\Services\SupportTickets::CATEGORIES],'priority'=>['الأولوية',App\Services\SupportTickets::PRIORITIES]] as $field=>[$label,$options])
                     <label class="text-xs font-medium text-ink-secondary">{{ $label }}

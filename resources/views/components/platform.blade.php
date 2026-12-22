@@ -49,14 +49,14 @@
                 // 2. High-frequency daily operations
                 [
                     ['key' => 'library',             'label' => 'مكتبة المحتوى',                                           'ability' => 'manage-content', 'active' => request()->routeIs('library*')],
+                    ['key' => 'academics',           'label' => 'الهيكل الدراسي',                                          'ability' => 'manage-content', 'active' => request()->routeIs('academics.*')],
                     ['key' => 'admin.support.index', 'label' => 'الدعم الفني',                                             'ability' => 'admin',          'active' => request()->routeIs('admin.support.*')],
                     ['key' => 'billing.index',       'label' => 'الاشتراكات والفواتير',                                    'ability' => 'view-finance',   'active' => request()->routeIs('billing.*')],
                     ['key' => 'users.index',         'label' => $user->can('manage-users') ? 'المستخدمون' : 'المعلمون',    'ability' => 'view-users',     'active' => request()->routeIs('users.*')],
                     ['key' => 'reports.index',       'label' => 'التقارير والإحصائيات',                                    'ability' => 'view-finance',   'active' => request()->routeIs('reports.index')],
                 ],
-                // 3. Periodic curriculum, pricing & communication
+                // 3. Periodic pricing & communication
                 [
-                    ['key' => 'academics',      'label' => 'الهيكل الدراسي',   'ability' => 'manage-content',  'active' => request()->routeIs('academics.*')],
                     ['key' => 'plans.index',    'label' => 'الباقات والأسعار', 'ability' => 'view-finance',    'active' => request()->routeIs('plans.*')],
                     ['key' => 'messages.index', 'label' => 'البريد والرسائل',  'ability' => 'manage-messages', 'active' => request()->routeIs('messages.index')],
                 ],

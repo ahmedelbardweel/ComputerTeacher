@@ -46,18 +46,38 @@
                 </div>
             @endif
             <div class="sm:col-span-2">
-                <x-ui.input :label="$files?'عنوان الملف':'الاسم'" name="name" :value="old('name',$item->name)" maxlength="150"
-                            :required="!$files || $editing" :hint="$files && !$editing?'اتركه فارغًا لاستخدام اسم كل ملف، أو اكتب عنوانًا مشتركًا للملفات المختارة.':null"/>
+                <x-ui.input
+                    :label="$files?'عنوان الملف':'الاسم'"
+                    name="name"
+                    :value="old('name',$item->name)"
+                    maxlength="150"
+                    :required="!$files || $editing"
+                    :placeholder="match($section) {
+                        LibrarySection::Categories => 'مثال: عروض البوربوينت أو أوراق العمل',
+                        LibrarySection::Units => 'مثال: الوحدة الأولى: أساسيات الحاسب',
+                        LibrarySection::Lessons => 'مثال: الدرس الأول: مكونات الحاسب',
+                        LibrarySection::Files => 'مثال: عرض تقديمي — الدرس الأول',
+                    }"
+                    :hint="match($section) {
+                        LibrarySection::Categories => 'اسم تصنيف يجمع الملفات المتشابهة ليسهل على المعلم تصفيتها.',
+                        LibrarySection::Units => 'عنوان الوحدة كما ورد في كتاب المقرر.',
+                        LibrarySection::Lessons => 'عنوان الدرس بوضوح ليسهل البحث عنه والوصول لملفاته.',
+                        LibrarySection::Files => $editing ? 'العنوان الظاهر للمعلم بدل اسم الملف الأصلي.' : 'اتركه فارغًا لاستخدام اسم كل ملف تلقائيًا، أو اكتب عنوانًا مشتركًا.',
+                    }"
+                />
             </div>
             @if($lessons)
-                <label class="text-sm sm:col-span-2">الوحدة
-                    <select name="course_unit_id" class="ds-focus mt-2 block w-full h-11 bg-surface-subtle rounded-control px-3" required>
-                        <option value="">اختر الوحدة</option>
-                        @foreach($units as $unit)
-                            <option value="{{ $unit->id }}" @selected(old('course_unit_id',$item->course_unit_id ?? request()->integer('unit'))==$unit->id)>{{ $unit->name }}</option>
-                        @endforeach
-                    </select>
-                </label>
+                <div class="sm:col-span-2">
+                    <label class="text-xs font-medium text-ink-secondary">الوحدة
+                        <select name="course_unit_id" class="ds-focus mt-1 block w-full h-9 border border-line bg-canvas rounded-control px-3 text-sm focus:border-brand-saudi" required>
+                            <option value="">اختر الوحدة</option>
+                            @foreach($units as $unit)
+                                <option value="{{ $unit->id }}" @selected(old('course_unit_id',$item->course_unit_id ?? request()->integer('unit'))==$unit->id)>{{ $unit->name }}</option>
+                            @endforeach
+                        </select>
+                    </label>
+                    <p class="mt-1 text-xs text-ink-muted">اختر الوحدة التي يندرج تحتها هذا الدرس في فهرس المقرر.</p>
+                </div>
             @endif
             @if($files)
                 @php
@@ -65,49 +85,64 @@
                     $unitId = $editing ? $item->course_unit_id : request()->integer('unit');
                     $location = old('location', $lessonId ? 'lesson:'.$lessonId : ($unitId ? 'unit:'.$unitId : ''));
                 @endphp
-                <label class="text-sm">تصنيف المحتوى
-                    <select name="content_category_id" class="ds-focus mt-2 block w-full h-11 bg-surface-subtle rounded-control px-3" required>
-                        <option value="">اختر التصنيف</option>
-                        @foreach($categories as $category)
-                            <option value="{{ $category->id }}" @selected(old('content_category_id',$item->content_category_id ?? request()->integer('category'))==$category->id)>{{ $category->name }}{{ $category->is_active?'':' · غير نشط' }}</option>
-                        @endforeach
-                    </select>
-                </label>
-                <label class="text-sm">مكان الملف
-                    <select name="location" class="ds-focus mt-2 block w-full h-11 bg-surface-subtle rounded-control px-3">
-                        <option value="">المقرر كاملًا</option>
-                        @foreach($units as $unit)
-                            <optgroup label="{{ $unit->name }}">
-                                <option value="unit:{{ $unit->id }}" @selected($location==='unit:'.$unit->id)>{{ $unit->name }} كاملة</option>
-                                @foreach($unit->lessons as $lesson)
-                                    <option value="lesson:{{ $lesson->id }}" @selected($location==='lesson:'.$lesson->id)>{{ $unit->name }} · {{ $lesson->name }}</option>
-                                @endforeach
-                            </optgroup>
-                        @endforeach
-                    </select>
-                </label>
-                <label class="text-sm">الفصل الدراسي
-                    <select name="term_id" class="ds-focus mt-2 block w-full h-11 bg-surface-subtle rounded-control px-3">
-                        <option value="">كل فصول المقرر</option>
-                        @foreach($terms as $term)
-                            <option value="{{ $term->id }}" @selected(old('term_id',$item->term_id ?? request()->integer('term'))==$term->id)>{{ $term->academicYear->name }} · {{ $term->name }}</option>
-                        @endforeach
-                    </select>
-                </label>
-                <label class="text-sm">الإتاحة
-                    <select name="is_free" class="ds-focus mt-2 block w-full h-11 bg-surface-subtle rounded-control px-3">
-                        <option value="0">للمشتركين</option>
-                        <option value="1" @selected(old('is_free',$item->is_free))>مجاني</option>
-                    </select>
-                </label>
+                <div>
+                    <label class="text-xs font-medium text-ink-secondary">تصنيف المحتوى
+                        <select name="content_category_id" class="ds-focus mt-1 block w-full h-9 border border-line bg-canvas rounded-control px-3 text-sm focus:border-brand-saudi" required>
+                            <option value="">اختر التصنيف</option>
+                            @foreach($categories as $category)
+                                <option value="{{ $category->id }}" @selected(old('content_category_id',$item->content_category_id ?? request()->integer('category'))==$category->id)>{{ $category->name }}{{ $category->is_active?'':' · غير نشط' }}</option>
+                            @endforeach
+                        </select>
+                    </label>
+                    <p class="mt-1 text-xs text-ink-muted">يحدد نوع الملف (مثل: عرض، تحضير، ورقة عمل، اختبار).</p>
+                </div>
+                <div>
+                    <label class="text-xs font-medium text-ink-secondary">مكان الملف
+                        <select name="location" class="ds-focus mt-1 block w-full h-9 border border-line bg-canvas rounded-control px-3 text-sm focus:border-brand-saudi">
+                            <option value="">المقرر كاملًا</option>
+                            @foreach($units as $unit)
+                                <optgroup label="{{ $unit->name }}">
+                                    <option value="unit:{{ $unit->id }}" @selected($location==='unit:'.$unit->id)>{{ $unit->name }} كاملة</option>
+                                    @foreach($unit->lessons as $lesson)
+                                        <option value="lesson:{{ $lesson->id }}" @selected($location==='lesson:'.$lesson->id)>{{ $unit->name }} · {{ $lesson->name }}</option>
+                                    @endforeach
+                                </optgroup>
+                            @endforeach
+                        </select>
+                    </label>
+                    <p class="mt-1 text-xs text-ink-muted">اختر درسًا محددًا، أو وحدة كاملة، أو اتركه عامًا للمقرر.</p>
+                </div>
+                <div>
+                    <label class="text-xs font-medium text-ink-secondary">الفصل الدراسي
+                        <select name="term_id" class="ds-focus mt-1 block w-full h-9 border border-line bg-canvas rounded-control px-3 text-sm focus:border-brand-saudi">
+                            <option value="">كل فصول المقرر</option>
+                            @foreach($terms as $term)
+                                <option value="{{ $term->id }}" @selected(old('term_id',$item->term_id ?? request()->integer('term'))==$term->id)>{{ $term->academicYear->name }} · {{ $term->name }}</option>
+                            @endforeach
+                        </select>
+                    </label>
+                    <p class="mt-1 text-xs text-ink-muted">تحديد فصل يحصر ظهور الملف للمشتركين في ذلك الفصل فقط.</p>
+                </div>
+                <div>
+                    <label class="text-xs font-medium text-ink-secondary">الإتاحة
+                        <select name="is_free" class="ds-focus mt-1 block w-full h-9 border border-line bg-canvas rounded-control px-3 text-sm focus:border-brand-saudi">
+                            <option value="0">للمشتركين</option>
+                            <option value="1" @selected(old('is_free',$item->is_free))>مجاني</option>
+                        </select>
+                    </label>
+                    <p class="mt-1 text-xs text-ink-muted">الملف المجاني متاح للتحميل لجميع المعلمين كعينة للتجربة.</p>
+                </div>
             @endif
-            <x-ui.input type="number" min="1" max="9999" label="ترتيب العرض" name="position" :value="old('position',$item->position)" required/>
-            <label class="text-xs font-medium text-ink-secondary">الحالة
-                <select name="is_active" class="ds-focus mt-1.5 block w-full h-11 bg-surface-subtle rounded-control px-3 text-sm">
-                    <option value="1">نشط</option>
-                    <option value="0" @selected(!old('is_active',$item->is_active??true))>غير نشط</option>
-                </select>
-            </label>
+            <x-ui.input type="number" min="1" max="9999" label="ترتيب العرض" name="position" :value="old('position',$item->position)" placeholder="مثال: 1" hint="رقم أصغر يعني ظهور العنصر أولًا في القائمة." required/>
+            <div>
+                <label class="text-xs font-medium text-ink-secondary">الحالة
+                    <select name="is_active" class="ds-focus mt-1 block w-full h-9 border border-line bg-canvas rounded-control px-3 text-sm focus:border-brand-saudi">
+                        <option value="1">نشط</option>
+                        <option value="0" @selected(!old('is_active',$item->is_active??true))>غير نشط</option>
+                    </select>
+                </label>
+                <p class="mt-1 text-xs text-ink-muted">إيقاف الحالة يخفي العنصر عن المعلمين مؤقتًا دون حذفه.</p>
+            </div>
             <div class="sm:col-span-2 flex gap-3 border-t border-line pt-5">
                 <x-ui.button type="submit" variant="cobalt">{{ $editing?'حفظ التعديلات':($files?'رفع الملفات':'حفظ') }}</x-ui.button>
                 <x-ui.button :href="$back" variant="neutral">إلغاء</x-ui.button>

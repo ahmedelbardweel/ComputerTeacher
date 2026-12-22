@@ -1,57 +1,236 @@
+@php
+    $totalPlans = $plans->count();
+    $availableCount = $plans->filter(fn ($p) => $p->available())->count();
+    $outOfWindowCount = $plans->filter(fn ($p) => $p->is_active && ! $p->available())->count();
+    $draftCount = $plans->filter(fn ($p) => ! $p->is_active)->count();
+    $avgPrice = $totalPlans ? number_format(($plans->avg('amount') ?? 0) / 100, 2, '.', '') : '0.00';
+@endphp
+
 <x-platform :title="$teacher ? 'باقات الاشتراك' : 'الباقات والأسعار'">
-    <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
-        <p class="text-ink-secondary text-sm leading-7">
-            {{ $teacher ? 'دفعة واحدة دون تجديد تلقائي. يبدأ الوصول بعد تأكيد الدفع وينتهي في التاريخ الموضح.' : 'تظهر الباقة المنشورة للمعلمين عند إتاحة جميع مقرراتها في الفصل الحالي.' }}
+    {{-- Header Action Bar --}}
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+        <p class="text-ink-secondary text-xs sm:text-sm leading-6">
+            {{ $teacher ? 'دفعة واحدة دون تجديد تلقائي. يبدأ الوصول بعد تأكيد الدفع وينتهي في التاريخ الموضح.' : 'أدِر باقات الاشتراك للمعلمين، حدّد الأسعار وعدد الأجهزة والمقررات المشمولة لكل باقة.' }}
         </p>
-        @can('manage-billing')
-            <x-ui.button :href="route('plans.create')">إضافة باقة</x-ui.button>
-        @else
-            <x-ui.button variant="outline" :href="route($teacher ? 'teacher.billing' : 'billing.index')">{{ $teacher ? 'فواتيري' : 'الاشتراكات والفواتير' }}</x-ui.button>
-        @endcan
+        <div class="flex items-center gap-2 shrink-0">
+            @unless($teacher)
+                <x-ui.button variant="outline" size="sm" :href="route('billing.index')">الاشتراكات والفواتير</x-ui.button>
+            @else
+                <x-ui.button variant="outline" size="sm" :href="route('teacher.billing')">فواتيري</x-ui.button>
+            @endunless
+            @can('manage-billing')
+                <x-ui.button variant="saudi" size="sm" :href="route('plans.create')"><x-icon name="add"/> إضافة باقة جديدة</x-ui.button>
+            @endcan
+        </div>
     </div>
+
     @include('billing.notice')
-    <div class="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+
+    {{-- Admin & Owner KPI Strip + Filter Bar --}}
+    @unless($teacher)
+        <section class="grid grid-cols-2 xl:grid-cols-4 gap-3 mb-4">
+            <article class="rounded-card border border-line bg-canvas p-3.5">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs text-ink-muted">إجمالي الباقات</span>
+                    <span class="grid size-7 place-items-center rounded-[5px] border border-brand-saudi-border bg-brand-saudi-soft text-brand-saudi"><x-icon name="plans.index"/></span>
+                </div>
+                <strong class="mt-1.5 block text-2xl font-bold text-ink tabular-nums">{{ $totalPlans }}</strong>
+            </article>
+            <article class="rounded-card border border-line bg-canvas p-3.5">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs text-ink-muted">متاحة للمعلمين الآن</span>
+                    <span class="grid size-7 place-items-center rounded-[5px] border border-brand-saudi-border bg-success-soft text-brand-saudi"><x-icon name="check"/></span>
+                </div>
+                <strong class="mt-1.5 block text-2xl font-bold text-brand-saudi tabular-nums">{{ $availableCount }}</strong>
+            </article>
+            <article class="rounded-card border border-line bg-canvas p-3.5">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs text-ink-muted">غير منشورة / خارج الإتاحة</span>
+                    <span class="grid size-7 place-items-center rounded-[5px] border border-amber-200 bg-warning-soft text-warning"><x-icon name="pause"/></span>
+                </div>
+                <strong class="mt-1.5 block text-2xl font-bold text-ink tabular-nums">{{ $draftCount + $outOfWindowCount }}</strong>
+            </article>
+            <article class="rounded-card border border-line bg-canvas p-3.5">
+                <div class="flex items-center justify-between gap-2">
+                    <span class="text-xs text-ink-muted">متوسط سعر الباقة</span>
+                    <span class="grid size-7 place-items-center rounded-[5px] border border-line bg-surface text-ink-secondary"><x-icon name="billing.index"/></span>
+                </div>
+                <strong class="mt-1.5 block text-xl font-bold text-ink tabular-nums" dir="ltr">{{ $avgPrice }} <span class="text-xs font-medium text-ink-muted">ر.س</span></strong>
+            </article>
+        </section>
+
+        @if($totalPlans > 0)
+            <div class="mb-4 flex flex-wrap items-center justify-between gap-2.5 rounded-card border border-line bg-canvas p-3">
+                <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="تصفية الباقات">
+                    <button type="button" data-plan-filter="all" aria-pressed="true" class="ds-focus rounded-control border border-brand-saudi bg-brand-saudi px-3 py-1 text-xs font-medium text-white cursor-pointer transition">الكل ({{ $totalPlans }})</button>
+                    <button type="button" data-plan-filter="available" aria-pressed="false" class="ds-focus rounded-control border border-line bg-surface px-3 py-1 text-xs font-medium text-ink-secondary hover:border-brand-saudi hover:text-brand-saudi cursor-pointer transition">متاحة ({{ $availableCount }})</button>
+                    <button type="button" data-plan-filter="out" aria-pressed="false" class="ds-focus rounded-control border border-line bg-surface px-3 py-1 text-xs font-medium text-ink-secondary hover:border-brand-saudi hover:text-brand-saudi cursor-pointer transition">خارج الإتاحة ({{ $outOfWindowCount }})</button>
+                    <button type="button" data-plan-filter="draft" aria-pressed="false" class="ds-focus rounded-control border border-line bg-surface px-3 py-1 text-xs font-medium text-ink-secondary hover:border-brand-saudi hover:text-brand-saudi cursor-pointer transition">غير منشورة ({{ $draftCount }})</button>
+                </div>
+                <input type="search" data-plan-search placeholder="ابحث باسم الباقة أو المقرر..." aria-label="ابحث في الباقات" class="ds-focus h-8 w-full sm:w-64 rounded-control border border-line bg-surface px-3 text-xs text-ink placeholder:text-ink-muted focus:border-brand-saudi focus:bg-canvas">
+            </div>
+        @endif
+    @endunless
+
+    {{-- Executive Pricing Card Grid --}}
+    <div class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         @forelse($plans as $plan)
-            @php($owned = $teacher && $plan->offerings->every(fn($item)=>$access->get($item->course_id)?->contains($item->term_id)))
-            <section class="rounded-card p-6 bg-white border border-line flex flex-col gap-4 min-w-0">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <h2 class="ds-section-title break-words">{{ $plan->name }}</h2>
-                    @if(!$teacher)
-                        <x-ui.badge :variant="$plan->available()?'success':'neutral'">{{ $plan->available()?'متاحة':($plan->is_active?'خارج فترة الإتاحة':'غير منشورة') }}</x-ui.badge>
+            @php
+                $isAvailable = $plan->available();
+                $planState = $isAvailable ? 'available' : ($plan->is_active ? 'out' : 'draft');
+                $owned = $teacher && $plan->offerings->every(fn ($item) => $access->get($item->course_id)?->contains($item->term_id));
+                $topBarClass = match ($planState) {
+                    'available' => 'bg-brand-saudi',
+                    'out'       => 'bg-warning',
+                    default     => 'bg-line-strong',
+                };
+                $searchText = mb_strtolower($plan->name . ' ' . $plan->description . ' ' . $plan->offerings->map->label()->implode(' '));
+            @endphp
+
+            <section
+                data-plan-card
+                data-state="{{ $planState }}"
+                data-search="{{ $searchText }}"
+                class="flex flex-col overflow-hidden rounded-card border border-line bg-canvas transition hover:border-brand-saudi/70 min-w-0"
+            >
+                {{-- Status Top Accent Strip --}}
+                <div class="h-1 w-full {{ $topBarClass }}"></div>
+
+                <div class="flex flex-1 flex-col gap-3.5 p-4 sm:p-5">
+                    {{-- Plan Header --}}
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="min-w-0">
+                            <h2 class="text-base font-bold text-ink break-words">{{ $plan->name }}</h2>
+                            @unless($teacher)
+                                <span class="mt-0.5 inline-block text-[11px] text-ink-muted">الإصدار #{{ $plan->revision }} · {{ $plan->offerings->count() }} مقرر</span>
+                            @endunless
+                        </div>
+                        @unless($teacher)
+                            <x-ui.badge :variant="$isAvailable ? 'success' : ($plan->is_active ? 'warning' : 'neutral')" class="shrink-0">
+                                {{ $isAvailable ? 'متاحة' : ($plan->is_active ? 'خارج فترة الإتاحة' : 'غير منشورة') }}
+                            </x-ui.badge>
+                        @endunless
+                    </div>
+
+                    @if($plan->description)
+                        <p class="text-xs text-ink-secondary leading-6 break-words">{{ $plan->description }}</p>
                     @endif
+
+                    {{-- Highlighted Price Box --}}
+                    <div class="rounded-control border border-line bg-surface p-3.5">
+                        <div class="flex items-baseline justify-between gap-2">
+                            <div>
+                                <strong class="text-2xl font-bold text-brand-saudi tabular-nums" dir="ltr">{{ $plan->price() }}</strong>
+                                <span class="text-xs font-semibold text-ink-secondary">ر.س</span>
+                            </div>
+                            <x-ui.badge variant="mint">دفعة واحدة</x-ui.badge>
+                        </div>
+
+                        <div class="mt-2.5 grid grid-cols-2 gap-2 border-t border-line pt-2.5 text-xs">
+                            <div class="flex items-center gap-1.5 text-ink-secondary">
+                                <span class="text-brand-saudi shrink-0"><x-icon name="activity"/></span>
+                                <span>{{ $plan->days }} يومًا كحد أقصى</span>
+                            </div>
+                            <div class="flex items-center gap-1.5 text-ink-secondary">
+                                <span class="text-brand-saudi shrink-0"><x-icon name="security.index"/></span>
+                                <span>{{ $plan->device_limit }} أجهزة مسموحة</span>
+                            </div>
+                        </div>
+
+                        @if($isAvailable)
+                            <p class="mt-2 text-[11px] text-ink-muted">
+                                متاحة للوصول حتى: <strong class="text-ink"><bdi>{{ $plan->validUntil() }}</bdi></strong>
+                            </p>
+                        @endif
+                    </div>
+
+                    {{-- Included Offerings List --}}
+                    <div class="flex-1">
+                        <p class="mb-2 text-xs font-semibold text-ink-secondary">المقررات المشمولة ({{ $plan->offerings->count() }})</p>
+                        <ul class="space-y-2 text-xs leading-5 max-h-44 overflow-y-auto no-scrollbar">
+                            @foreach($plan->offerings as $item)
+                                <li class="flex items-start gap-2 rounded-[5px] border border-line/70 bg-surface/60 px-2.5 py-1.5">
+                                    <span class="text-brand-saudi shrink-0 mt-0.5 [&_svg]:size-3.5"><x-icon name="check"/></span>
+                                    <span class="min-w-0 flex-1 break-words text-ink">{{ $item->label() }}</span>
+                                    @if(! $teacher && ! $item->available())
+                                        <x-ui.badge variant="neutral" class="shrink-0">غير متاح</x-ui.badge>
+                                    @endif
+                                </li>
+                            @endforeach
+                        </ul>
+                    </div>
+
+                    {{-- Card Footer Actions --}}
+                    <div class="mt-auto border-t border-line pt-3.5">
+                        @if($teacher && $owned)
+                            <x-ui.button variant="neutral" full :href="route('teacher.courses')">مقرراتك مفعّلة</x-ui.button>
+                        @elseif($teacher)
+                            <form method="post" action="{{ route('teacher.order',$plan) }}">
+                                @csrf
+                                <input type="hidden" name="revision" value="{{ $plan->revision }}">
+                                <x-ui.button variant="saudi" type="submit" full>مراجعة الطلب <x-icon name="arrow"/></x-ui.button>
+                            </form>
+                        @else
+                            <div class="flex items-center gap-2">
+                                @can('manage-billing')
+                                    <x-ui.button variant="saudi" size="sm" class="flex-1" :href="route('plans.edit',$plan)"><x-icon name="edit"/> تعديل الباقة</x-ui.button>
+                                @endcan
+                                <x-ui.button variant="outline" size="sm" :href="route('billing.index',['q'=>$plan->name])">الفواتير</x-ui.button>
+                            </div>
+                        @endif
+                    </div>
                 </div>
-                @if($plan->description)<p class="text-sm text-ink-secondary leading-6 break-words">{{ $plan->description }}</p>@endif
-                <div>
-                    <strong class="text-3xl text-brand-cobalt" dir="ltr">{{ $plan->price() }}</strong> ر.س
-                    <p class="text-sm text-ink-secondary mt-2">
-                        {{ $plan->days }} يومًا كحد أقصى
-                        @if($plan->available()) · حتى <bdi>{{ $plan->validUntil() }}</bdi>@endif
-                    </p>
-                </div>
-                <span class="text-sm text-ink-secondary">عدد الأجهزة المسموح بها لكل اشتراك {{ $plan->device_limit }}</span>
-                <ul class="space-y-3 border-t border-line pt-4 mb-2 text-sm leading-6">
-                    @foreach($plan->offerings as $item)
-                        <li class="flex gap-2"><span class="text-brand-cobalt shrink-0"><x-icon name="check"/></span>{{ $item->label() }}</li>
-                    @endforeach
-                </ul>
-                @if($teacher && $owned)
-                    <x-ui.button variant="neutral" class="mt-auto" :href="route('teacher.courses')">مقرراتك مفعّلة</x-ui.button>
-                @elseif($teacher)
-                    <form method="post" action="{{ route('teacher.order',$plan) }}" class="mt-auto">
-                        @csrf
-                        <input type="hidden" name="revision" value="{{ $plan->revision }}">
-                        <x-ui.button variant="cobalt" type="submit" full>مراجعة الطلب</x-ui.button>
-                    </form>
-                @endif
-                @can('manage-billing')
-                    <x-ui.button class="mt-auto" variant="outline" :href="route('plans.edit',$plan)">تعديل الباقة</x-ui.button>
-                @endcan
             </section>
         @empty
-            <div class="col-span-full rounded-card bg-white text-center py-14 p-5">
-                <h2 class="ds-section-title mb-2">لا توجد باقات حاليًا</h2>
-                <p class="text-ink-secondary text-sm">{{ $teacher?'يمكنك الاستمرار في تصفّح الملفات المجانية والمقررات المفعّلة.':'أنشئ باقة واربطها بالمقررات والفصول الدراسية لعرضها هنا.' }}</p>
+            <div class="col-span-full rounded-card border border-line bg-canvas text-center py-12 p-5">
+                <span class="mx-auto mb-3 grid size-12 place-items-center rounded-card border border-brand-saudi-border bg-brand-saudi-soft text-brand-saudi"><x-icon name="plans.index"/></span>
+                <h2 class="ds-section-title mb-1.5">لا توجد باقات حاليًا</h2>
+                <p class="text-ink-secondary text-xs">{{ $teacher ? 'يمكنك الاستمرار في تصفّح الملفات المجانية والمقررات المفعّلة.' : 'أنشئ أول باقة واربطها بالمقررات والفصول الدراسية لعرضها للمعلمين.' }}</p>
+                @can('manage-billing')
+                    <div class="mt-4">
+                        <x-ui.button variant="saudi" :href="route('plans.create')"><x-icon name="add"/> إضافة أول باقة</x-ui.button>
+                    </div>
+                @endcan
             </div>
         @endforelse
     </div>
+
+    @unless($teacher)
+        <script>
+            document.addEventListener('DOMContentLoaded', () => {
+                const buttons = document.querySelectorAll('[data-plan-filter]');
+                const search = document.querySelector('[data-plan-search]');
+                const cards = document.querySelectorAll('[data-plan-card]');
+                let currentFilter = 'all';
+
+                const apply = () => {
+                    const q = (search?.value || '').trim().toLowerCase();
+                    cards.forEach((card) => {
+                        const matchState = currentFilter === 'all' || card.dataset.state === currentFilter;
+                        const matchQuery = !q || (card.dataset.search || '').includes(q);
+                        card.classList.toggle('hidden', !(matchState && matchQuery));
+                    });
+                };
+
+                buttons.forEach((btn) => {
+                    btn.addEventListener('click', () => {
+                        currentFilter = btn.dataset.planFilter;
+                        buttons.forEach((b) => {
+                            const active = b === btn;
+                            b.setAttribute('aria-pressed', active ? 'true' : 'false');
+                            b.classList.toggle('bg-brand-saudi', active);
+                            b.classList.toggle('border-brand-saudi', active);
+                            b.classList.toggle('text-white', active);
+                            b.classList.toggle('bg-surface', !active);
+                            b.classList.toggle('border-line', !active);
+                            b.classList.toggle('text-ink-secondary', !active);
+                        });
+                        apply();
+                    });
+                });
+
+                search?.addEventListener('input', apply);
+            });
+        </script>
+    @endunless
 </x-platform>

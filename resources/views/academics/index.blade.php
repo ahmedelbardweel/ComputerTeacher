@@ -1,19 +1,105 @@
 @use('App\AcademicSection')
+@php
+    $steps = AcademicSection::cases();
+    $currentIndex = array_search($section, $steps, true);
+    $nextStep = $steps[$currentIndex + 1] ?? null;
+    $stepProgress = count($steps) > 1 ? round(($currentIndex / (count($steps) - 1)) * 100) : 0;
+@endphp
 <x-platform title="الهيكل الدراسي">
-    <nav aria-label="أقسام الهيكل الدراسي" class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-3 mb-6">
-        @foreach(AcademicSection::cases() as $tab)
-            <a href="{{ route('academics.index', $tab) }}" @if($tab === $section) aria-current="page" @endif
-                @class(['ds-focus rounded-nav border p-4 flex flex-col gap-3 transition-colors',
-                    'bg-brand-cobalt text-white border-brand-cobalt'=>$tab === $section,
-                    'bg-white border-line hover:border-brand-cobalt-border'=>$tab !== $section,
-                    'col-span-2 sm:col-span-1'=>$loop->last])>
-                <div class="flex items-center justify-between">
-                    <span @class(['text-brand-cobalt'=>$tab !== $section])><x-icon :name="$tab->value"/></span>
-                    <strong class="text-xl font-semibold">{{ $counts[$tab->value] }}</strong>
-                </div>
-                <span class="font-medium">{{ $tab->title() }}</span>
-            </a>
-        @endforeach
+    {{-- 5-Step Academic Hierarchy Cards + Connected Step Progress Line --}}
+    <nav aria-label="خطوات بناء الهيكل الدراسي" class="mb-5">
+        <div class="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-3">
+            @foreach($steps as $index => $tab)
+                @php
+                    $isCurrent = $tab === $section;
+                    $isDone = $counts[$tab->value] > 0;
+                @endphp
+                <a href="{{ route('academics.index', $tab) }}" @if($isCurrent) aria-current="page" @endif
+                    @class([
+                        'ds-focus rounded-nav border p-3.5 flex flex-col gap-2.5 transition-all',
+                        'bg-brand-saudi text-white border-brand-saudi' => $isCurrent,
+                        'bg-canvas border-line hover:border-brand-saudi' => ! $isCurrent,
+                        'col-span-2 sm:col-span-1' => $loop->last,
+                    ])>
+                    <div class="flex items-center justify-between gap-2">
+                        <span @class(['text-brand-saudi' => ! $isCurrent, 'text-white' => $isCurrent])><x-icon :name="$tab->value"/></span>
+                        <span @class([
+                            'rounded-[5px] px-2 py-0.5 text-[10px] font-semibold',
+                            'bg-white/15 text-white' => $isCurrent,
+                            'bg-brand-saudi-soft text-brand-saudi border border-brand-saudi-border' => ! $isCurrent && $isDone,
+                            'bg-surface text-ink-muted border border-line' => ! $isCurrent && ! $isDone,
+                        ])>الخطوة {{ $index + 1 }}</span>
+                    </div>
+                    <div class="flex items-end justify-between gap-2">
+                        <span class="text-sm font-semibold">{{ $tab->title() }}</span>
+                        <strong class="text-lg font-bold tabular-nums">{{ $counts[$tab->value] }}</strong>
+                    </div>
+                </a>
+            @endforeach
+        </div>
+
+        {{-- Connected Horizontal Step Track Underneath Cards --}}
+        <div class="hidden xl:block mt-3 px-6">
+            <div class="relative grid grid-cols-5 items-center">
+                {{-- Full gray connecting line behind nodes --}}
+                <div class="pointer-events-none absolute inset-x-[10%] top-1/2 h-[2px] -translate-y-1/2 bg-line"></div>
+                {{-- Active Saudi green progress line --}}
+                <div class="pointer-events-none absolute start-[10%] top-1/2 h-[2px] -translate-y-1/2 bg-brand-saudi transition-all duration-300" style="width: {{ round($stepProgress * 0.8) }}%"></div>
+
+                @foreach($steps as $index => $tab)
+                    @php
+                        $isCurrent = $tab === $section;
+                        $isDone = $counts[$tab->value] > 0;
+                    @endphp
+                    <a href="{{ route('academics.index', $tab) }}" class="relative z-10 flex flex-col items-center gap-1 group">
+                        <span @class([
+                            'grid size-7 place-items-center rounded-[5px] text-xs font-bold transition-all',
+                            'bg-brand-saudi text-white ring-4 ring-brand-saudi-soft' => $isCurrent,
+                            'bg-brand-saudi-soft text-brand-saudi border border-brand-saudi' => ! $isCurrent && $isDone,
+                            'bg-canvas text-ink-muted border border-line group-hover:border-brand-saudi group-hover:text-brand-saudi' => ! $isCurrent && ! $isDone,
+                        ])>
+                            @if(! $isCurrent && $isDone)
+                                <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                            @else
+                                {{ $index + 1 }}
+                            @endif
+                        </span>
+                        <span @class([
+                            'text-[11px] font-medium transition-colors',
+                            'text-brand-saudi font-semibold' => $isCurrent,
+                            'text-ink-secondary group-hover:text-brand-saudi' => ! $isCurrent,
+                        ])>
+                            {{ $tab->title() }}
+                        </span>
+                    </a>
+                @endforeach
+            </div>
+        </div>
+
+        {{-- Compact Step Guide Bar --}}
+        <div class="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-card border border-line bg-canvas px-4 py-2.5 text-xs">
+            <div class="flex items-center gap-2 text-ink-secondary">
+                <x-ui.badge variant="saudi">المرحلة {{ $currentIndex + 1 }} من {{ count($steps) }}</x-ui.badge>
+                <span>
+                    {{ match($section) {
+                        AcademicSection::Years => 'ابدأ بإضافة السنة الدراسية وتواريخها، ثم انتقل لإضافة الفصول الدراسية.',
+                        AcademicSection::Terms => 'اربط كل فصل دراسي بالسنة الدراسية وحدّد بداية ونهاية الفصل.',
+                        AcademicSection::Stages => 'أضف المراحل التعليمية (مثل: الابتدائية، المتوسطة، الثانوية).',
+                        AcademicSection::Grades => 'أضف الصفوف الدراسية واربط كل صف بمرحلته التعليمية.',
+                        AcademicSection::Courses => 'الخطوة الأخيرة: أضف المقررات واربطها بالصف والفصول، ثم ارفع ملفاتها في مكتبة المحتوى.',
+                    } }}
+                </span>
+            </div>
+            @if($nextStep)
+                <a href="{{ route('academics.index', $nextStep) }}" class="ds-focus inline-flex items-center gap-1.5 font-semibold text-brand-saudi hover:underline shrink-0">
+                    الخطوة التالية: {{ $nextStep->title() }} <x-icon name="arrow"/>
+                </a>
+            @else
+                <a href="{{ route('library') }}" class="ds-focus inline-flex items-center gap-1.5 font-semibold text-brand-saudi hover:underline shrink-0">
+                    انتقل إلى مكتبة المحتوى <x-icon name="arrow"/>
+                </a>
+            @endif
+        </div>
     </nav>
 
     @php
@@ -22,11 +108,11 @@
         $filtered = request()->anyFilled(['q','parent','status','term']);
         $createUrl = route('academics.create', ['section'=>$section] + request()->only('parent','term'));
     @endphp
-    <section class="bg-white rounded-card border border-line p-5 sm:p-7">
-        <div class="flex flex-wrap items-center justify-between gap-4">
+    <section class="bg-canvas rounded-card border border-line p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
                 <h2 class="ds-section-title">{{ $section->title() }}</h2>
-                <p class="text-sm mt-1 text-ink-secondary">
+                <p class="text-xs mt-0.5 text-ink-muted">
                     {{ match($section) {
                         AcademicSection::Years => 'حدّد بداية كل سنة ونهايتها، ثم أضف فصولها الدراسية.',
                         AcademicSection::Terms => 'اربط كل فصل بسنة دراسية وحدّد مدته.',
@@ -37,43 +123,43 @@
                 </p>
             </div>
             @unless($blocked)
-                <x-ui.button variant="cobalt" :href="$createUrl"><x-icon name="add"/> إضافة {{ $section->singular() }}</x-ui.button>
+                <x-ui.button variant="saudi" :href="$createUrl"><x-icon name="add"/> إضافة {{ $section->singular() }}</x-ui.button>
             @endunless
         </div>
 
         @if($counts[$section->value] || $filtered)
-            <form method="get" action="{{ route('academics.index', $section) }}" class="flex items-center flex-wrap gap-3 mt-6">
-                <input type="search" name="q" value="{{ request('q') }}" maxlength="120" placeholder="ابحث بالاسم" aria-label="ابحث بالاسم" class="ds-focus h-11 rounded-control bg-surface px-4 flex-1 min-w-44">
+            <form method="get" action="{{ route('academics.index', $section) }}" class="flex items-center flex-wrap gap-2.5 mt-4">
+                <input type="search" name="q" value="{{ request('q') }}" maxlength="120" placeholder="ابحث باسم {{ $section->singular() }}..." aria-label="ابحث بالاسم" class="ds-focus h-9 rounded-control border border-line bg-surface px-3 text-sm flex-1 min-w-44 focus:border-brand-saudi focus:bg-canvas">
                 @if($parent)
-                    <select name="parent" aria-label="{{ $parent->title() }}" class="ds-focus max-w-full sm:max-w-60 h-11 bg-surface px-3 rounded-control">
+                    <select name="parent" aria-label="{{ $parent->title() }}" class="ds-focus max-w-full sm:max-w-56 h-9 border border-line bg-surface px-3 text-xs rounded-control">
                         <option value="">كل {{ $parent->title() }}</option>
                         @include('academics.parents', ['selected'=>request('parent')])
                     </select>
                 @endif
                 @if($section === AcademicSection::Courses)
-                    <select name="term" aria-label="الفصل الدراسي" class="ds-focus max-w-full sm:max-w-60 h-11 bg-surface px-3 rounded-control">
+                    <select name="term" aria-label="الفصل الدراسي" class="ds-focus max-w-full sm:max-w-56 h-9 border border-line bg-surface px-3 text-xs rounded-control">
                         <option value="">كل الفصول</option>
                         @foreach($terms as $term)
                             <option value="{{ $term->id }}" @selected(request('term') == $term->id)>{{ $term->academicYear->name }} · {{ $term->name }}</option>
                         @endforeach
                     </select>
                 @endif
-                <select name="status" aria-label="الحالة" class="ds-focus h-11 bg-surface px-3 rounded-control">
+                <select name="status" aria-label="الحالة" class="ds-focus h-9 border border-line bg-surface px-3 text-xs rounded-control">
                     <option value="">كل الحالات</option>
                     <option value="active" @selected(request('status') === 'active')>نشط</option>
                     <option value="inactive" @selected(request('status') === 'inactive')>غير نشط</option>
                 </select>
-                <x-ui.button type="submit" variant="obsidian">بحث</x-ui.button>
-                @if($filtered)<a class="text-brand-cobalt" href="{{ route('academics.index',$section) }}">مسح الفلاتر</a>@endif
+                <x-ui.button type="submit" variant="obsidian" size="sm">بحث</x-ui.button>
+                @if($filtered)<a class="text-xs font-medium text-brand-saudi hover:underline" href="{{ route('academics.index',$section) }}">مسح الفلاتر</a>@endif
             </form>
         @endif
 
-        <div class="mt-5 border-t border-line divide-y divide-line">
+        <div class="mt-4 border-t border-line divide-y divide-line">
             @forelse($records as $item)
-                <article class="flex flex-wrap items-center gap-4 py-5">
+                <article class="flex flex-wrap items-center gap-3 py-3.5">
                     <div class="min-w-0 w-full sm:flex-1">
-                        <h3 class="font-medium text-lg break-words">{{ $item->name }}</h3>
-                        <div class="text-sm text-ink-secondary mt-1 flex flex-wrap gap-x-3 gap-y-1 break-words">
+                        <h3 class="font-semibold text-base break-words">{{ $item->name }}</h3>
+                        <div class="text-xs text-ink-secondary mt-1 flex flex-wrap gap-x-3 gap-y-1 break-words">
                             @if($item instanceof App\Models\Term)
                                 <span>{{ $item->academicYear->name }}</span>
                             @elseif($item instanceof App\Models\Grade)
@@ -86,14 +172,14 @@
                             @endif
                         </div>
                         @if($item instanceof App\Models\Course)
-                            <a href="{{ route('library.index',[$item,'categories']) }}" class="inline-flex items-center gap-2 text-sm text-brand-cobalt mt-2">
+                            <a href="{{ route('library.index',[$item,'categories']) }}" class="inline-flex items-center gap-1.5 text-xs font-medium text-brand-saudi mt-1.5 hover:underline">
                                 <x-icon name="library"/> إدارة المحتوى
                             </a>
-                            <div class="flex flex-wrap gap-2 mt-2">
+                            <div class="flex flex-wrap gap-1.5 mt-1.5">
                                 @forelse($item->terms as $term)
-                                    <x-ui.badge variant="cobalt" class="leading-normal">{{ $term->academicYear->name }} · {{ $term->name }}</x-ui.badge>
+                                    <x-ui.badge variant="mint" class="leading-normal">{{ $term->academicYear->name }} · {{ $term->name }}</x-ui.badge>
                                 @empty
-                                    <span class="text-sm text-ink-muted">لم يُربط بفصل بعد</span>
+                                    <span class="text-xs text-ink-muted">لم يُربط بفصل بعد</span>
                                 @endforelse
                             </div>
                         @endif
@@ -107,28 +193,28 @@
                             };
                             $filter = $section === AcademicSection::Terms ? 'term' : 'parent';
                         @endphp
-                        <a class="text-brand-cobalt text-sm font-medium" href="{{ route('academics.index',['section'=>$next,$filter=>$item->id]) }}">{{ $next->title() }} ({{ $count }})</a>
+                        <a class="text-brand-saudi text-xs font-semibold hover:underline" href="{{ route('academics.index',['section'=>$next,$filter=>$item->id]) }}">{{ $next->title() }} ({{ $count }})</a>
                     @endif
                     <x-ui.badge :variant="$item->is_active?'success':'neutral'">{{ $item->is_active?'نشط':'غير نشط' }}</x-ui.badge>
                     <div class="flex gap-2 items-center">
                         <x-ui.button variant="neutral" size="sm" :href="route('academics.edit',[$section,$item->id])"><x-icon name="edit"/> تعديل</x-ui.button>
-                        <button type="button" class="ds-focus cursor-pointer p-2 rounded-control text-danger hover:bg-danger-soft" aria-label="حذف {{ $item->name }}"
+                        <button type="button" class="ds-focus cursor-pointer p-1.5 rounded-control border border-transparent text-danger hover:border-red-200 hover:bg-danger-soft" aria-label="حذف {{ $item->name }}"
                                 data-delete="{{ route('academics.destroy',[$section,$item->id]) }}" data-name="{{ $item->name }}">
                             <x-icon name="trash"/>
                         </button>
                     </div>
                 </article>
             @empty
-                <div class="py-12 text-center">
-                    <span class="mx-auto size-14 rounded-full bg-brand-cobalt-soft text-brand-cobalt grid place-items-center"><x-icon :name="$section->value"/></span>
+                <div class="py-10 text-center">
+                    <span class="mx-auto size-12 rounded-card border border-brand-saudi-border bg-brand-saudi-soft text-brand-saudi grid place-items-center"><x-icon :name="$section->value"/></span>
                     @if($blocked)
-                        <p class="my-4">أضف {{ $parent->singular() }} أولًا حتى تتمكن من إضافة {{ $section->singular() }}.</p>
-                        <x-ui.button variant="cobalt" :href="route('academics.create',$parent)">إضافة {{ $parent->singular() }}</x-ui.button>
+                        <p class="my-3 text-sm">أضف {{ $parent->singular() }} أولًا حتى تتمكن من إضافة {{ $section->singular() }}.</p>
+                        <x-ui.button variant="saudi" :href="route('academics.create',$parent)">إضافة {{ $parent->singular() }}</x-ui.button>
                     @elseif($filtered)
-                        <p class="mt-4">لا توجد نتائج مطابقة للبحث.</p>
+                        <p class="mt-3 text-sm">لا توجد نتائج مطابقة للبحث.</p>
                     @else
-                        <p class="mt-4 font-medium">لم تتم إضافة أي سجلات بعد</p>
-                        <p class="mt-1 text-sm text-ink-secondary">ابدأ بإضافة {{ $section->singular() }}، مثل «{{ $section->example() }}».</p>
+                        <p class="mt-3 text-sm font-semibold">لم تتم إضافة أي سجلات بعد</p>
+                        <p class="mt-1 text-xs text-ink-secondary">ابدأ بإضافة {{ $section->singular() }}، مثل «{{ $section->example() }}».</p>
                     @endif
                 </div>
             @endforelse
@@ -137,4 +223,3 @@
     </section>
     <x-confirm-delete/>
 </x-platform>
-

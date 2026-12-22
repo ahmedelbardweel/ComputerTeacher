@@ -31,14 +31,14 @@
                         <input type="hidden" name="token" value="{{ $token }}">
                     @endif
                     @if(in_array($mode,['register','setup']))
-                        <x-ui.input label="الاسم الكامل" name="name" :value="old('name')" required maxlength="120" autocomplete="name"/>
+                        <x-ui.input label="الاسم الكامل" name="name" :value="old('name')" required maxlength="120" autocomplete="name" placeholder="مثال: أحمد محمد العتيبي" hint="اكتب اسمك الكامل كما سيظهر في حسابك."/>
                     @endif
-                    <x-ui.input label="البريد الإلكتروني" type="email" name="email" :value="old('email',$email??'')" placeholder="name@example.com" autocomplete="username" maxlength="255" required dir="ltr"/>
+                    <x-ui.input label="البريد الإلكتروني" type="email" name="email" :value="old('email',$email??'')" placeholder="name@example.com" autocomplete="username" maxlength="255" required dir="ltr" hint="أدخل بريدك الإلكتروني الشخصي أو التعليمي."/>
                     @if($mode === 'register')
-                        <x-ui.input label="رقم الهاتف" type="tel" name="phone" :value="old('phone')" placeholder="05XXXXXXXX" autocomplete="tel" dir="ltr" maxlength="32" required/>
+                        <x-ui.input label="رقم الهاتف" type="tel" name="phone" :value="old('phone')" placeholder="05XXXXXXXX" autocomplete="tel" dir="ltr" maxlength="32" required hint="رقم جوال سعودي يبدأ بـ 05 للتواصل وتوثيق الحساب."/>
                     @endif
                     @if($mode === 'login')
-                        <x-ui.input label="كلمة المرور" name="password" type="password" autocomplete="current-password" dir="ltr" required/>
+                        <x-ui.input label="كلمة المرور" name="password" type="password" autocomplete="current-password" dir="ltr" placeholder="••••••••••••" hint="أدخل كلمة المرور الخاصة بحسابك." required/>
                         <div class="flex flex-wrap gap-2 items-center justify-between text-sm">
                         <label class="flex items-center gap-2 cursor-pointer">
                             <input type="checkbox" name="remember" value="1" class="size-4 accent-brand-cobalt">

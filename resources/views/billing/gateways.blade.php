@@ -66,12 +66,13 @@
                             <x-ui.badge :variant="$card[$value.'_saved']?'mint':'neutral'">{{ $card[$value.'_saved']?'محفوظ':'غير مضاف' }}</x-ui.badge>
                         </div>
                         <x-ui.input id="{{ $key }}-{{ $value }}" name="{{ $value }}_secret" type="password"
-                            dir="ltr" placeholder="sk_{{ $value }}_…" maxlength="512" autocomplete="new-password" spellcheck="false"/>
+                            dir="ltr" placeholder="sk_{{ $value }}_…" maxlength="512" autocomplete="new-password" spellcheck="false"
+                            :hint="$card[$value.'_saved'] ? 'المفتاح محفوظ ومشفّر؛ اترك الحقل فارغًا للاحتفاظ به.' : ($value==='test' ? 'انسخ المفتاح السري التجريبي (Secret Test Key) من لوحة '.$label.'.' : 'انسخ المفتاح السري الفعلي (Secret Live Key) عند جاهزية التحصيل الحقيقي.')"/>
                     </div>
                 @endforeach
                 @if($key==='tap')
                     <x-ui.input label="معرّف التاجر في تاب (اختياري)" name="merchant_id" maxlength="100" dir="ltr"
-                        :value="$card['merchant_id']" autocomplete="off"/>
+                        :value="$card['merchant_id']" autocomplete="off" placeholder="مثال: 12345678" hint="يُستخدم فقط عند ربط حسابات متعددة داخل بوابة تاب."/>
                 @endif
                 <div class="mt-auto pt-3 border-t border-line">
                     <p class="mb-3 text-xs text-ink-secondary leading-5">اترك حقل المفتاح فارغًا للاحتفاظ بالمفتاح المحفوظ.</p>
