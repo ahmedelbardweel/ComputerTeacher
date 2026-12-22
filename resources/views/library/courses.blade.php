@@ -14,25 +14,28 @@
                 @if(request()->filled('q'))<a class="text-brand-cobalt" href="{{ route('library') }}">عرض الكل</a>@endif
             </form>
         @endif
-        <div class="mt-6 grid sm:grid-cols-2 xl:grid-cols-3 gap-4">
+        <div class="mt-5 grid sm:grid-cols-2 xl:grid-cols-3 gap-4">
             @forelse($courses as $course)
-                <article class="border border-line rounded-nav p-5 flex flex-col gap-4">
-                    <div class="flex justify-between items-center">
-                        <span class="bg-brand-cobalt-soft text-brand-cobalt grid place-items-center size-10 rounded-control"><x-icon name="courses"/></span>
-                        <x-ui.badge :variant="$course->is_active?'success':'neutral'">{{ $course->is_active?'نشط':'غير نشط' }}</x-ui.badge>
+                <article class="flex flex-col overflow-hidden border border-line rounded-card bg-canvas transition hover:border-brand-saudi/70">
+                    <div class="h-1 w-full {{ $course->is_active ? 'bg-brand-saudi' : 'bg-line-strong' }}"></div>
+                    <div class="p-4 flex flex-1 flex-col gap-3.5">
+                        <div class="flex justify-between items-center">
+                            <span class="border border-brand-saudi-border bg-brand-saudi-soft text-brand-saudi grid place-items-center size-10 rounded-control"><x-icon name="courses"/></span>
+                            <x-ui.badge :variant="$course->is_active?'success':'neutral'">{{ $course->is_active?'نشط':'غير نشط' }}</x-ui.badge>
+                        </div>
+                        <div>
+                            <h3 class="text-base font-bold text-ink break-words">{{ $course->name }}</h3>
+                            <p class="text-ink-secondary mt-0.5 text-xs break-words">{{ $course->grade->stage->name }} · {{ $course->grade->name }}</p>
+                        </div>
+                        <div class="mt-auto grid grid-cols-2 gap-2 text-xs">
+                            @foreach(App\LibrarySection::cases() as $tab)
+                                <a href="{{ route('library.index',[$course,$tab]) }}" class="flex justify-between items-center gap-1 p-2 rounded-control border border-line bg-surface hover:border-brand-saudi hover:bg-brand-saudi-soft transition">
+                                    {{ $tab->title() }} <strong class="tabular-nums">{{ $course->{$tab->value.'_count'} }}</strong>
+                                </a>
+                            @endforeach
+                        </div>
+                        <x-ui.button variant="saudi" size="sm" full :href="route('library.index',[$course,$course->categories_count?'files':'categories'])">إدارة المحتوى <x-icon name="arrow"/></x-ui.button>
                     </div>
-                    <div>
-                        <h3 class="ds-section-title break-words">{{ $course->name }}</h3>
-                        <p class="text-ink-secondary mt-1 text-sm break-words">{{ $course->grade->stage->name }} · {{ $course->grade->name }}</p>
-                    </div>
-                    <div class="mt-auto grid grid-cols-2 gap-2 text-sm">
-                        @foreach(App\LibrarySection::cases() as $tab)
-                            <a href="{{ route('library.index',[$course,$tab]) }}" class="flex justify-between items-center gap-1 p-2 rounded-control bg-surface hover:bg-brand-cobalt-soft">
-                                {{ $tab->title() }} <strong>{{ $course->{$tab->value.'_count'} }}</strong>
-                            </a>
-                        @endforeach
-                    </div>
-                    <x-ui.button variant="outline" :href="route('library.index',[$course,$course->categories_count?'files':'categories'])">إدارة المحتوى <x-icon name="arrow"/></x-ui.button>
                 </article>
             @empty
                 <div class="col-span-full text-center py-12 border-t border-line">
