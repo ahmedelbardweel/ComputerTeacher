@@ -86,9 +86,9 @@ class AccessController extends Controller
         return Cache::lock('create-first-owner', 30)->block(5, function () use ($request): RedirectResponse {
             abort_if(User::exists(), 404);
             $disk = Storage::disk('local');
-            $secret = $disk->get('owner-code.txt');
-            abort_unless($secret, 404);
-            if (! hash_equals($secret, (string) $request->string('current_password'))) {
+            $secret = trim((string) $disk->get('owner-code.txt'));
+            abort_unless($secret !== '', 404);
+            if (! hash_equals($secret, trim((string) $request->string('current_password')))) {
                 return back()->withErrors(['current_password' => 'رمز الإعداد غير صحيح. انسخه من الملف المحلي.']);
             }
             $data = $request->validate(['name' => 'required|string|max:120', 'email' => 'required|string|email|max:255', 'password' => 'required|string|min:12|max:72|confirmed']);

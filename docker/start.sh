@@ -53,8 +53,8 @@ $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
 try {
     if (!App\Models\User::exists()) {
         $disk = Illuminate\Support\Facades\Storage::disk("local");
-        $envCode = getenv("OWNER_SETUP_CODE");
-        if ($envCode && strlen($envCode) >= 8) {
+        $envCode = trim((string) getenv("OWNER_SETUP_CODE"));
+        if ($envCode !== "" && strlen($envCode) >= 8) {
             $disk->put("owner-code.txt", $envCode);
             echo "Owner setup ready at /setup using OWNER_SETUP_CODE.\n";
         } elseif (!$disk->exists("owner-code.txt")) {
