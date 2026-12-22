@@ -19,6 +19,13 @@ mkdir -p \
 
 chown -R www-data:www-data storage bootstrap/cache
 
+# Support instant SQLite demo mode if DB_CONNECTION=sqlite
+if [ "${DB_CONNECTION:-sqlite}" = "sqlite" ]; then
+    mkdir -p database
+    touch database/database.sqlite
+    chown -R www-data:www-data database
+fi
+
 # Wait briefly for MySQL if it is waking up, then run migrations
 echo "Running database migrations..."
 attempt=0
