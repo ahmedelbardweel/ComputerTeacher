@@ -19,6 +19,12 @@ mkdir -p \
 
 chown -R www-data:www-data storage bootstrap/cache
 
+# Support Aiven / Cloud MySQL CA certificate pasted via MYSQL_CA_CERT env var
+if [ -n "${MYSQL_CA_CERT:-}" ]; then
+    printf "%b\n" "$MYSQL_CA_CERT" > /etc/ssl/certs/aiven-ca.pem
+    export MYSQL_ATTR_SSL_CA=/etc/ssl/certs/aiven-ca.pem
+fi
+
 # Support instant SQLite demo mode if DB_CONNECTION=sqlite
 if [ "${DB_CONNECTION:-sqlite}" = "sqlite" ]; then
     mkdir -p database
