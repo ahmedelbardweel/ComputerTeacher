@@ -187,7 +187,7 @@
                     <x-ui.badge :variant="$item->is_active?'success':'neutral'">{{ $item->is_active?'نشط':'غير نشط' }}</x-ui.badge>
                     <div class="flex gap-2 items-center">
                         @if($files)
-                            <x-ui.button size="sm" variant="neutral" :href="route('library.download',[$course,$item->id])"><x-icon name="download"/> تنزيل</x-ui.button>
+                            <x-ui.button size="sm" variant="neutral" data-turbo="false" :href="route('library.download',[$course,$item->id])"><x-icon name="download"/> تنزيل</x-ui.button>
                         @endif
                         <x-ui.button size="sm" variant="neutral" :href="route('library.edit',[$course,$section,$item->id])"><x-icon name="edit"/> تعديل</x-ui.button>
                         <button type="button" class="ds-focus cursor-pointer p-1.5 rounded-control border border-transparent text-danger hover:border-red-200 hover:bg-danger-soft" aria-label="حذف {{ $item->name }}"

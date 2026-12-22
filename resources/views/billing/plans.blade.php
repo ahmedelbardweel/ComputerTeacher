@@ -194,43 +194,4 @@
             </div>
         @endforelse
     </div>
-
-    @unless($teacher)
-        <script>
-            document.addEventListener('DOMContentLoaded', () => {
-                const buttons = document.querySelectorAll('[data-plan-filter]');
-                const search = document.querySelector('[data-plan-search]');
-                const cards = document.querySelectorAll('[data-plan-card]');
-                let currentFilter = 'all';
-
-                const apply = () => {
-                    const q = (search?.value || '').trim().toLowerCase();
-                    cards.forEach((card) => {
-                        const matchState = currentFilter === 'all' || card.dataset.state === currentFilter;
-                        const matchQuery = !q || (card.dataset.search || '').includes(q);
-                        card.classList.toggle('hidden', !(matchState && matchQuery));
-                    });
-                };
-
-                buttons.forEach((btn) => {
-                    btn.addEventListener('click', () => {
-                        currentFilter = btn.dataset.planFilter;
-                        buttons.forEach((b) => {
-                            const active = b === btn;
-                            b.setAttribute('aria-pressed', active ? 'true' : 'false');
-                            b.classList.toggle('bg-brand-saudi', active);
-                            b.classList.toggle('border-brand-saudi', active);
-                            b.classList.toggle('text-white', active);
-                            b.classList.toggle('bg-surface', !active);
-                            b.classList.toggle('border-line', !active);
-                            b.classList.toggle('text-ink-secondary', !active);
-                        });
-                        apply();
-                    });
-                });
-
-                search?.addEventListener('input', apply);
-            });
-        </script>
-    @endunless
 </x-platform>

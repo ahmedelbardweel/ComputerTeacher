@@ -155,31 +155,4 @@
             </div>
         </aside>
     </form>
-
-    <script>
-        document.addEventListener('DOMContentLoaded', () => {
-            const bindPreview = (key, fallback) => {
-                const input = document.querySelector(`[data-preview-input="${key}"]`);
-                const target = document.querySelector(`[data-preview-target="${key}"]`);
-                if (!input || !target) return;
-                input.addEventListener('input', () => {
-                    target.textContent = input.value.trim() || fallback;
-                });
-            };
-            bindPreview('name', 'اسم الباقة يظهر هنا');
-            bindPreview('description', 'الوصف المختصر للباقة يظهر هنا للمعلمين.');
-            bindPreview('price', '0.00');
-            bindPreview('days', '30');
-            bindPreview('devices', '4');
-
-            const offeringSearch = document.querySelector('[data-offering-search]');
-            const offeringItems = document.querySelectorAll('[data-offering-item]');
-            offeringSearch?.addEventListener('input', () => {
-                const q = offeringSearch.value.trim().toLowerCase();
-                offeringItems.forEach((item) => {
-                    item.classList.toggle('hidden', q !== '' && !item.dataset.offeringItem.includes(q));
-                });
-            });
-        });
-    </script>
 </x-platform>

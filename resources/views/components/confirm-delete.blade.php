@@ -8,14 +8,3 @@
             <button type="submit" class="ds-focus bg-danger text-white rounded-control px-5 cursor-pointer">تأكيد الحذف</button>
         </form>
     </dialog>
-    <script>
-        const dialog = document.getElementById('confirm-delete');
-        document.querySelectorAll('[data-delete]').forEach(button => {
-            button.addEventListener('click', () => {
-                dialog.querySelector('[data-target]').textContent = button.dataset.name;
-                dialog.querySelector('form').action = button.dataset.delete;
-                dialog.showModal();
-            });
-        });
-    </script>
-

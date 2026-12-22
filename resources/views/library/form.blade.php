@@ -29,7 +29,7 @@
                 <div class="sm:col-span-2 rounded-nav border border-dashed border-brand-cobalt-border bg-brand-cobalt-soft p-5">
                     @if($editing)
                         <p class="mb-3 break-all">الملف الحالي
-                            <a class="text-brand-cobalt underline" href="{{ route('library.download',[$course,$item->id]) }}"><bdi>{{ $item->original_name }}</bdi></a>
+                            <a class="text-brand-cobalt underline" data-turbo="false" href="{{ route('library.download',[$course,$item->id]) }}"><bdi>{{ $item->original_name }}</bdi></a>
                         </p>
                     @endif
                     <label class="flex items-center gap-2 font-medium mb-3" for="uploads">

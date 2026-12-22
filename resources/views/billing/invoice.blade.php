@@ -72,7 +72,7 @@
                 @elseif($invoice->pay_before->isFuture())
                     <h2 class="ds-section-title">{{ $invoice->provider_id?'متابعة الدفع':'اختر بوابة الدفع' }}</h2>
                     <p class="my-3 text-sm leading-6 text-ink-secondary">أكمل الدفع قبل <bdi>{{ $invoice->pay_before->format('Y-m-d H:i T') }}</bdi>. يتم الدفع مرة واحدة عبر صفحة البوابة ولا نحفظ بيانات بطاقتك.</p>
-                    <form action="{{ route('billing.pay',$invoice) }}" method="post" class="flex flex-wrap gap-3">
+                    <form action="{{ route('billing.pay',$invoice) }}" method="post" data-turbo="false" class="flex flex-wrap gap-3">
                         @csrf
                         @foreach(App\Services\PaymentGateways::LABELS as $key=>$label)
                             @continue($invoice->provider_id && $invoice->gateway!==$key)

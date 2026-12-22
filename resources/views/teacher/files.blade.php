@@ -29,7 +29,7 @@
                     @if($file->previewType())
                         <x-ui.button variant="outline" size="sm" :href="route('teacher.preview',[$file->course_id,$file->id])" aria-label="معاينة {{ $file->name }}"><x-icon name="eye"/> معاينة</x-ui.button>
                     @endif
-                    <x-ui.button variant="cobalt" size="sm" :href="route('teacher.download',[$file->course_id,$file->id])" aria-label="تحميل {{ $file->name }}"><x-icon name="download"/> تحميل</x-ui.button>
+                    <x-ui.button variant="cobalt" size="sm" data-turbo="false" :href="route('teacher.download',[$file->course_id,$file->id])" aria-label="تحميل {{ $file->name }}"><x-icon name="download"/> تحميل</x-ui.button>
                 @else
                     <span class="flex items-center gap-2 text-sm text-ink-secondary bg-surface rounded-control py-2 px-3"><x-icon name="lock"/> للمشتركين فقط</span>
                 @endif

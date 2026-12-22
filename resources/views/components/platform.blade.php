@@ -5,6 +5,9 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ $title }} | معلم الحاسب</title>
+    <meta name="turbo-prefetch" content="true">
+    <meta name="turbo-refresh-method" content="morph">
+    <meta name="turbo-refresh-scroll" content="preserve">
     <link rel="icon" type="image/png" href="{{ asset('favicon.png') }}">
     @fonts
     @vite(['resources/css/app.css', 'resources/js/app.js'])
@@ -113,7 +116,7 @@
                 </button>
 
                 {{-- Mobile Quick Logout --}}
-                <form method="post" action="{{ route('logout') }}" class="lg:hidden">
+                <form method="post" action="{{ route('logout') }}" data-turbo="false" class="lg:hidden">
                     @csrf
                     <button class="cursor-pointer text-[11px] font-medium text-danger border border-red-200 bg-danger-soft rounded-[5px] px-2 py-1">خروج</button>
                 </form>
@@ -160,7 +163,7 @@
 
             {{-- Compact Bottom Sign Out Footer --}}
             <div class="mt-auto hidden lg:block shrink-0 border-t border-line p-2">
-                <form method="post" action="{{ route('logout') }}">
+                <form method="post" action="{{ route('logout') }}" data-turbo="false">
                     @csrf
                     <button
                         title="تسجيل الخروج"
@@ -212,31 +215,6 @@
             </main>
         </div>
     </div>
-
-    <script>
-        document.addEventListener('DOMContentLoaded', () => {
-            const sidebar = document.getElementById('platform-sidebar');
-            const toggleBtns = document.querySelectorAll('[data-sidebar-toggle]');
-            if (!sidebar) return;
-
-            const setExpanded = (expanded) => {
-                sidebar.dataset.expanded = expanded ? 'true' : 'false';
-                toggleBtns.forEach((btn) => btn.setAttribute('aria-expanded', expanded ? 'true' : 'false'));
-            };
-
-            if (localStorage.getItem('platform_sidebar_expanded') === 'false') {
-                setExpanded(false);
-            }
-
-            toggleBtns.forEach((btn) => {
-                btn.addEventListener('click', () => {
-                    const next = sidebar.dataset.expanded !== 'true';
-                    setExpanded(next);
-                    localStorage.setItem('platform_sidebar_expanded', next ? 'true' : 'false');
-                });
-            });
-        });
-    </script>
 @else
     {{ $slot }}
 @endauth

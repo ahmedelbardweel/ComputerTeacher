@@ -8,7 +8,7 @@
             <div class="flex flex-wrap items-center gap-2">
                 @include('teacher.favorite-button')
                 <x-ui.button variant="outline" size="sm" :href="route('teacher.inline',[$file->course_id,$file])" target="_blank" rel="noopener">فتح في تبويب</x-ui.button>
-                <x-ui.button size="sm" :href="route('teacher.download',[$file->course_id,$file])"><x-icon name="download"/> تحميل</x-ui.button>
+                <x-ui.button size="sm" data-turbo="false" :href="route('teacher.download',[$file->course_id,$file])"><x-icon name="download"/> تحميل</x-ui.button>
             </div>
         </div>
         <div class="bg-surface border border-line rounded-control overflow-hidden">
