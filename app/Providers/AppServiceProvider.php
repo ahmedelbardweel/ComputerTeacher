@@ -32,6 +32,10 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        if (str_starts_with((string) config('app.url'), 'https://')) {
+            URL::forceScheme('https');
+        }
+
         View::composer('components.platform', function (\Illuminate\View\View $view): void {
             $user = auth()->user();
             if ($user?->can('teacher')) {
