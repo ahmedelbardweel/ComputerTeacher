@@ -293,3 +293,68 @@ const initPage = () => {
 };
 
 document.addEventListener('turbo:load', initPage);
+
+// Delegate events so cached Turbo pages keep working after navigation.
+const refreshTeacherTools = () => {
+    const form = document.querySelector('[data-question-form]');
+    form?.querySelectorAll('[data-kind]').forEach((section) => {
+        section.hidden = section.disabled = section.dataset.kind !== form.elements.kind.value;
+    });
+    const picker = document.querySelector('[data-exam-picker]');
+    if (picker) {
+        const selected = [...picker.querySelectorAll('[data-points]:checked')];
+        const total = selected.reduce((sum, input) => sum + Number(input.dataset.points), 0);
+        picker.querySelector('[data-score]').textContent = 'الأسئلة ' + selected.length + ' · الدرجات ' + total;
+    }
+};
+
+document.addEventListener('turbo:load', refreshTeacherTools);
+document.addEventListener('change', (event) => {
+    if (event.target.matches('[data-question-form] select, [data-points]')) refreshTeacherTools();
+});
+document.addEventListener('input', (event) => {
+    if (!event.target.matches('[data-question-filter]')) return;
+    const search = event.target.value.trim().toLowerCase();
+    event.target.closest('[data-exam-picker]').querySelectorAll('[data-option]').forEach((row) => {
+        row.hidden = !row.textContent.toLowerCase().includes(search);
+    });
+});
+document.addEventListener('click', (event) => {
+    const move = event.target.closest('[data-shift]');
+    if (move) {
+        const row = move.closest('[data-option]');
+        const up = move.dataset.shift === 'up';
+        let target = up ? row.previousElementSibling : row.nextElementSibling;
+        while (target?.hidden) target = up ? target.previousElementSibling : target.nextElementSibling;
+        if (target) {
+            if (up) target.before(row);
+            else target.after(row);
+            move.focus();
+        }
+        return;
+    }
+    const control = event.target.closest('[data-add-row], [data-remove-row]');
+    if (!control) return;
+    const section = control.closest('[data-register]');
+    const list = section.querySelector('[data-rows]');
+    if (control.hasAttribute('data-add-row')) {
+        if (list.children.length >= 100) return;
+        const clone = list.firstElementChild.cloneNode(true);
+        clone.querySelectorAll('input').forEach(input => { input.value = ''; input.defaultValue = ''; });
+        list.append(clone);
+    } else if (list.children.length > 1) {
+        control.closest('[data-row]').remove();
+    } else {
+        list.querySelectorAll('input').forEach(input => { input.value = ''; });
+    }
+    [...list.children].forEach((row, index) => {
+        row.querySelectorAll('input').forEach((input) => {
+            input.name = input.name.replace(/^rows\[[^\]]+\]/, 'rows[' + index + ']');
+            const label = input.parentElement.querySelector('label');
+            input.id = 'entry-' + index + '-' + input.name.split('[').pop().replace(']', '');
+            label.htmlFor = input.id;
+        });
+    });
+    section.querySelector('[data-add-row]').disabled = list.children.length >= 100;
+    if (control.hasAttribute('data-add-row')) list.lastElementChild.querySelector('input').focus();
+});

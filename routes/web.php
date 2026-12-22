@@ -4,23 +4,33 @@ use App\Http\Controllers\AcademicController;
 use App\Http\Controllers\AccessController;
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\AdminController;
+use App\Http\Controllers\AlertController;
 use App\Http\Controllers\BillingController;
 use App\Http\Controllers\GatewaySettingController;
 use App\Http\Controllers\LibraryController;
+use App\Http\Controllers\LicenseCourseController;
+use App\Http\Controllers\MarketingController;
 use App\Http\Controllers\MessageSettingController;
 use App\Http\Controllers\PasswordResetController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\PlanController;
+use App\Http\Controllers\QuestionBankController;
+use App\Http\Controllers\RefundController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SecurityController;
 use App\Http\Controllers\SupportController;
 use App\Http\Controllers\TeacherAccessController;
 use App\Http\Controllers\TeacherController;
+use App\Http\Controllers\TeacherDocumentController;
 use App\Http\Controllers\TeacherLibraryController;
 use App\Http\Controllers\TeacherNotificationController;
+use App\Http\Controllers\TeacherServiceController;
 use App\Http\Controllers\UserController;
+use App\Http\Middleware\CheckTeacherService;
 use App\Http\Middleware\EnsureActive;
+use App\Services\DocumentCatalog;
 use App\Services\TeacherNotifications;
+use App\Services\TeacherServices;
 use Illuminate\Support\Facades\Route;
 
 Route::view('/design-system', 'design-system')->name('design-system');
@@ -43,6 +53,43 @@ Route::middleware(EnsureActive::class)->group(function (): void {
         Route::post('/setup', [AccessController::class, 'createOwner'])->middleware('throttle:5,1')->name('setup.store');
     });
     Route::middleware(['auth', 'auth.session'])->group(function (): void {
+        Route::prefix('teacher/services')->middleware(['can:teacher', CheckTeacherService::class])->name('tools.')->group(function (): void {
+            Route::get('/', [TeacherDocumentController::class, 'home'])->name('home');
+            Route::controller(QuestionBankController::class)->group(function (): void {
+                Route::get('/questions', 'index')->name('questions');
+                Route::get('/questions/{question}/edit', 'index')->whereNumber('question')->name('questions.edit');
+                Route::post('/questions', 'save')->name('questions.store');
+                Route::put('/questions/{question}', 'save')->whereNumber('question')->name('questions.update');
+                Route::delete('/questions/{question}', 'destroy')->whereNumber('question')->name('questions.delete');
+            });
+            Route::prefix('license')->name('license.')->controller(LicenseCourseController::class)->group(function (): void {
+                Route::get('/', 'index')->name('index');
+                Route::get('/{lesson}', 'index')->whereNumber('lesson')->name('show');
+                Route::get('/{lesson}/download', 'download')->whereNumber('lesson')->name('download');
+                Route::post('/{lesson}/complete', 'complete')->whereNumber('lesson')->name('complete');
+            });
+            Route::prefix('{kind}')->where(['kind' => implode('|', array_keys(DocumentCatalog::TYPES)), 'document' => '[0-9]+'])
+                ->controller(TeacherDocumentController::class)->group(function (): void {
+                    Route::get('/', 'index')->name('list');
+                    Route::get('/create', 'form')->name('create');
+                    Route::post('/', 'save')->name('store');
+                    Route::get('/{document}', 'show')->name('show');
+                    Route::get('/{document}/edit', 'form')->name('edit');
+                    Route::put('/{document}', 'save')->name('update');
+                    Route::delete('/{document}', 'destroy')->name('delete');
+                    Route::get('/{document}/pdf', 'show')->middleware('throttle:10,1,document.pdf')->name('pdf');
+                    Route::get('/{document}/evidence/{attachment}', 'download')->whereNumber('attachment')->name('evidence');
+                });
+        });
+        Route::prefix('admin/license')->middleware('can:manage-content')->name('license.')->controller(LicenseCourseController::class)->group(function (): void {
+            Route::get('/', 'index')->name('index');
+            Route::get('/create', 'form')->name('create');
+            Route::post('/', 'save')->name('store');
+            Route::get('/{lesson}', 'index')->whereNumber('lesson')->name('show');
+            Route::get('/{lesson}/download', 'download')->whereNumber('lesson')->name('download');
+            Route::get('/{lesson}/edit', 'form')->whereNumber('lesson')->name('edit');
+            Route::put('/{lesson}', 'save')->whereNumber('lesson')->name('update');
+        });
         foreach (['teacher', 'admin'] as $role) {
             Route::prefix($role.'/support')->middleware('can:'.$role)->name($role.'.support.')
                 ->controller(SupportController::class)->group(function (): void {
@@ -56,11 +103,14 @@ Route::middleware(EnsureActive::class)->group(function (): void {
                     Route::get('/{ticket}/attachments/{attachment}', 'download')->whereNumber(['ticket', 'attachment'])->name('download');
                 });
         }
+        Route::post('/invoices/{invoice}/email', [AlertController::class, 'send'])->middleware('throttle:3,5,receipt')->name('billing.email');
         Route::get('/invoices/{invoice}', [BillingController::class, 'show'])->name('billing.show');
         Route::post('/invoices/{invoice}/verify', [PaymentController::class, 'verify'])->middleware('throttle:12,1,billing.verify')->name('billing.verify');
         Route::prefix('teacher')->middleware('can:teacher')->group(function (): void {
             Route::get('/plans', [PlanController::class, 'index'])->name('teacher.plans');
             Route::post('/plans/{plan}/order', [BillingController::class, 'order'])->middleware('throttle:10,1,teacher.order')->name('teacher.order');
+            Route::post('/invoices/{invoice}/extend', [BillingController::class, 'extend'])->middleware('throttle:10,1,extend')->name('teacher.extend');
+            Route::post('/invoices/{invoice}/refund', [RefundController::class, 'store'])->middleware('throttle:5,1,refund')->name('teacher.refund');
             Route::get('/subscriptions', [BillingController::class, 'index'])->name('teacher.billing');
             Route::post('/invoices/{invoice}/pay', [PaymentController::class, 'pay'])->middleware('throttle:6,1,billing.pay')->name('billing.pay');
             Route::post('/invoices/{invoice}/cancel', [BillingController::class, 'cancel'])->name('billing.cancel');
@@ -103,6 +153,13 @@ Route::middleware(EnsureActive::class)->group(function (): void {
             Route::put('/{kind}/{item}', 'read')->whereNumber('item')->whereIn('kind', array_keys(TeacherNotifications::LABELS))->name('teacher.notifications.read');
         });
         Route::prefix('admin')->middleware('can:admin')->group(function (): void {
+            Route::controller(TeacherServiceController::class)->name('services.')->group(function (): void {
+                Route::get('/teacher-services', 'index')->name('index');
+                Route::put('/teacher-services/{service}', 'update')->whereIn('service', array_keys(TeacherServices::CATALOG))->name('update');
+                Route::patch('/teacher-services/{service}', 'update')->whereIn('service', array_keys(TeacherServices::CATALOG))->name('toggle');
+                Route::get('/subscriptions/{subscription}/services', 'subscription')->name('subscription');
+                Route::put('/subscriptions/{subscription}/services', 'saveSubscription')->name('subscription.update');
+            });
             Route::middleware('can:manage-messages')->group(function (): void {
                 Route::get('/messages', [MessageSettingController::class, 'index'])->name('messages.index');
                 Route::put('/messages/{service}', [MessageSettingController::class, 'update'])
@@ -110,6 +167,7 @@ Route::middleware(EnsureActive::class)->group(function (): void {
                 Route::post('/messages/{service}/test', [MessageSettingController::class, 'test'])
                     ->whereIn('service', ['brevo', 'taqnyat'])->middleware('throttle:5,1,messages.test')->name('messages.test');
             });
+            Route::get('/refunds', [RefundController::class, 'index'])->middleware('can:view-finance')->name('refunds.index');
             Route::get('/plans', [PlanController::class, 'index'])->middleware('can:view-finance')->name('plans.index');
             Route::get('/billing', [BillingController::class, 'index'])->middleware('can:view-finance')->name('billing.index');
             Route::get('/reports', ReportController::class)->middleware('can:view-finance')->name('reports.index');
@@ -121,6 +179,14 @@ Route::middleware(EnsureActive::class)->group(function (): void {
                     ->whereIn('gateway', ['tap', 'moyasar'])->name('gateways.update');
             });
             Route::middleware('can:manage-billing')->group(function (): void {
+                Route::get('/marketing', [MarketingController::class, 'index'])->name('marketing.index');
+                Route::post('/promotions', [MarketingController::class, 'store'])->name('marketing.store');
+                Route::put('/promotions/{promotion}', [MarketingController::class, 'toggle'])->name('marketing.toggle');
+                Route::put('/addon-prices', [MarketingController::class, 'price'])->name('marketing.price');
+                Route::put('/tax-settings', [MarketingController::class, 'tax'])->name('marketing.tax');
+                Route::put('/refunds/{refund}', [RefundController::class, 'review'])->name('refunds.review');
+                Route::get('/invoice-mail', [AlertController::class, 'index'])->name('invoice-mail.index');
+                Route::put('/invoice-mail', [AlertController::class, 'update'])->name('invoice-mail.update');
                 Route::get('/plans/create', [PlanController::class, 'form'])->name('plans.create');
                 Route::post('/plans', [PlanController::class, 'save'])->name('plans.store');
                 Route::get('/plans/{plan}/edit', [PlanController::class, 'form'])->name('plans.edit');

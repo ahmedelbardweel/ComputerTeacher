@@ -5,6 +5,7 @@
             <p class="mt-1 mb-4 text-sm text-white/85">اختر مقررك للوصول إلى الوحدات والدروس والملفات.</p>
             <div class="flex flex-wrap gap-2">
                 <x-ui.button :href="route('teacher.courses')" variant="white">تصفّح المقررات <x-icon name="arrow"/></x-ui.button>
+                <x-ui.button :href="route('tools.home')" variant="deep"><x-icon name="toolbox"/> خدمات المعلم</x-ui.button>
                 <x-ui.button :href="route('teacher.plans')" variant="deep">باقات الاشتراك</x-ui.button>
             </div>
         </div>

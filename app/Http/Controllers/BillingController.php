@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\CourseOffering;
 use App\Models\Invoice;
 use App\Models\Plan;
 use App\Models\Subscription;
@@ -50,10 +51,19 @@ class BillingController extends Controller
 
     public function order(Request $request, Plan $plan, Checkout $checkout): RedirectResponse
     {
-        $request->validate(['revision' => 'required|integer']);
-        $invoice = $checkout->order($request->user(), $plan, $request->integer('revision'));
+        $request->validate(['revision' => 'required|integer', 'coupon' => 'nullable|string|max:40', 'kind' => 'sometimes|string|in:plan,trial']);
+        $invoice = $checkout->order($request->user(), $plan, $request->integer('revision'), $request->input('coupon'), $request->input('kind', 'plan'));
 
         return to_route('billing.show', $invoice);
+    }
+
+    public function extend(Request $request, Invoice $invoice, Checkout $checkout): RedirectResponse
+    {
+        abort_unless($invoice->user_id === $request->user()->id, 404);
+        $data = $request->validate(['kind' => 'required|in:renewal,addon', 'revision' => 'required|integer', 'offering' => 'required_if:kind,addon|nullable|integer', 'coupon' => 'nullable|string|max:40']);
+        $next = $checkout->order($request->user(), $invoice->plan, $request->integer('revision'), $request->input('coupon'), $data['kind'], $invoice->id, $request->integer('offering') ?: null);
+
+        return to_route('billing.show', $next);
     }
 
     public function show(Request $request, Invoice $invoice, PaymentGateways $gateway, Checkout $checkout): View
@@ -62,11 +72,21 @@ class BillingController extends Controller
         if ($invoice->status === 'pending' && ! $invoice->provider_id && $invoice->pay_before->isPast()) {
             $invoice = $checkout->refresh($invoice);
         }
-        $invoice->load(['offerings', 'subscription']);
+        $invoice->load(['offerings', 'subscription', 'addons.offerings', 'plan.offerings.term.academicYear', 'plan.offerings.course.grade.stage']);
 
         $settings = $gateway->settings();
 
-        return view('billing.invoice', ['invoice' => $invoice, 'available' => $invoice->mode === $gateway->mode($settings) ? $gateway->available($settings) : []]);
+        $canExtend = $request->user()->can('teacher') && $invoice->status === 'paid' && $invoice->mode === $gateway->mode($settings) && $invoice->subscription?->state() === 'نشط';
+        $extras = collect();
+        if ($canExtend && $invoice->kind !== 'trial') {
+            $access = $request->user()->activeCourseAccess();
+            $extras = CourseOffering::with(['course.grade.stage', 'term.academicYear'])->whereNotNull('addon_amount')->get()
+                ->filter(fn ($item) => $item->available() && $item->term->ends_on >= $invoice->subscription->ends_on && ! $access->get($item->course_id)?->contains($item->term_id));
+        }
+        $renewable = $canExtend && $invoice->plan->available() && $invoice->plan->offerings->min('term.ends_on') > $invoice->subscription->ends_on
+            && ! Invoice::where('user_id', $invoice->user_id)->where('mode', $invoice->mode)->where('plan_id', $invoice->plan_id)->where('status', 'paid')->whereHas('subscription', fn ($s) => $s->where('ends_on', '>', $invoice->subscription->ends_on))->exists();
+
+        return view('billing.invoice', ['extras' => $extras, 'renewable' => $renewable, 'refund' => DB::table('refund_requests')->where('invoice_id', $invoice->id)->first(), 'invoice' => $invoice, 'available' => $invoice->mode === $gateway->mode($settings) ? $gateway->available($settings) : []]);
     }
 
     public function toggle(Request $request, Subscription $subscription): RedirectResponse

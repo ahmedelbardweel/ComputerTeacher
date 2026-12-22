@@ -5,6 +5,9 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ $title }} | معلم الحاسب</title>
+    @if(request()->routeIs('tools.*','services.*'))
+        <meta name="turbo-cache-control" content="no-cache">
+    @endif
     <meta name="turbo-prefetch" content="true">
     <meta name="turbo-refresh-method" content="morph">
     <meta name="turbo-refresh-scroll" content="preserve">
@@ -28,6 +31,7 @@
                 ],
                 // 2. Core daily teaching workflow
                 [
+                    ['key'=>'tools.home','label'=>'خدمات المعلم','icon'=>'toolbox','active'=>request()->routeIs('tools.*')],
                     ['key' => 'teacher.courses',       'label' => 'المقررات',       'icon' => 'courses',               'active' => request()->routeIs('teacher.course*', 'teacher.preview')],
                     ['key' => 'teacher.search',        'label' => 'البحث الشامل',   'icon' => 'teacher.search',        'active' => request()->routeIs('teacher.search')],
                     ['key' => 'teacher.favorites',     'label' => 'المفضلة',        'icon' => 'teacher.favorites',     'active' => request()->routeIs('teacher.favorites')],
@@ -51,12 +55,18 @@
                 ],
                 // 2. High-frequency daily operations
                 [
+                    ['key'=>'services.index','label'=>'إدارة خدمات المعلم','icon'=>'toolbox','ability'=>'admin','active'=>request()->routeIs('services.*')],
+                    ['key'=>'license.index','label'=>'دورة الرخصة المهنية','ability'=>'manage-content','active'=>request()->routeIs('license.*')],
                     ['key' => 'library',             'label' => 'مكتبة المحتوى',                                           'ability' => 'manage-content', 'active' => request()->routeIs('library*')],
                     ['key' => 'academics',           'label' => 'الهيكل الدراسي',                                          'ability' => 'manage-content', 'active' => request()->routeIs('academics.*')],
                     ['key' => 'admin.support.index', 'label' => 'الدعم الفني',                                             'ability' => 'admin',          'active' => request()->routeIs('admin.support.*')],
                     ['key' => 'billing.index',       'label' => 'الاشتراكات والفواتير',                                    'ability' => 'view-finance',   'active' => request()->routeIs('billing.*')],
                     ['key' => 'users.index',         'label' => $user->can('manage-users') ? 'المستخدمون' : 'المعلمون',    'ability' => 'view-users',     'active' => request()->routeIs('users.*')],
                     ['key' => 'reports.index',       'label' => 'التقارير والإحصائيات',                                    'ability' => 'view-finance',   'active' => request()->routeIs('reports.index')],
+                ],
+                [
+                    ['key'=>'marketing.index','label'=>'الاشتراكات والتسويق','ability'=>'manage-billing','active'=>request()->routeIs('marketing.*','invoice-mail.*')],
+                    ['key'=>'refunds.index','label'=>'طلبات الاسترداد','ability'=>'view-finance','active'=>request()->routeIs('refunds.*')],
                 ],
                 // 3. Periodic pricing & communication
                 [
@@ -74,7 +84,7 @@
             foreach ($adminCandidates as $group) {
                 $visible = array_values(array_filter($group, fn ($item) => $user->can($item['ability'])));
                 if ($visible !== []) {
-                    $navGroups[] = array_map(fn ($item) => [...$item, 'icon' => $item['key']], $visible);
+                    $navGroups[] = array_map(fn ($item) => [...$item, 'icon' => $item['icon'] ?? $item['key']], $visible);
                 }
             }
         }

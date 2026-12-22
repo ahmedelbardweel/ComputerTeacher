@@ -129,10 +129,11 @@ class DeviceManager
         $this->expireInactive($user);
 
         return DB::transaction(function () use ($user, $file, $device): bool {
+            $matches = fn ($items) => $items->where('course_id', $file->course_id)->when($file->term_id, fn ($query, $term) => $query->where('term_id', $term));
             $subscriptions = Subscription::current()->whereHas('invoice', fn ($bill) => $bill->where('user_id', $user->id)
                 ->where('mode', $user->accessMode())->where('status', 'paid')
-                ->whereHas('offerings', fn ($items) => $items->where('course_id', $file->course_id)
-                    ->when($file->term_id, fn ($query, $term) => $query->where('term_id', $term))))
+                ->where(fn ($q) => $q->whereHas('offerings', $matches)
+                    ->orWhereHas('addons', fn ($addon) => $addon->where('valid_until', '>=', today()->toDateString())->whereHas('offerings', $matches))))
                 ->orderBy('id')->lockForUpdate()->get();
             if (! $device || ! DB::table('user_devices')->where('id', $device)->where('user_id', $user->id)->lockForUpdate()->first()) {
                 return false;

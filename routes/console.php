@@ -45,3 +45,4 @@ Artisan::command('billing:sync', function (Checkout $checkout): int {
 })->purpose('التحقق من عمليات الدفع المعلقة وإغلاق الطلبات المنتهية');
 
 Schedule::command('billing:sync')->everyFiveMinutes()->withoutOverlapping()->runInBackground();
+Schedule::command('invoices:mail')->everyMinute()->withoutOverlapping(20)->runInBackground();

@@ -34,6 +34,6 @@ class Subscription extends Model
             return 'منتهٍ';
         }
 
-        return $this->suspended_at ? 'موقوف' : 'نشط';
+        return $this->suspended_at ? 'موقوف' : ($this->starts_on > today()->toDateString() ? 'مجدول' : 'نشط');
     }
 }

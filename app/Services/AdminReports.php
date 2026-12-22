@@ -30,7 +30,7 @@ class AdminReports
 
         $paid = DB::table('invoices as i')->where('i.status', 'paid')->where('i.mode', $mode)->where('i.currency', 'SAR');
         $subscriptions = $this->subscriptionSnapshot(clone $paid);
-        $paid->where('i.paid_at', '>=', $from)->where('i.paid_at', '<', $until);
+        $paid->where('i.amount', '>', 0)->where('i.paid_at', '>=', $from)->where('i.paid_at', '<', $until);
         $gateways = (clone $paid)->selectRaw('i.gateway, COUNT(*) as payments, SUM(i.amount) as amount')
             ->groupBy('i.gateway')->get()->keyBy('gateway');
         $plans = (clone $paid)->selectRaw('i.plan_name, COUNT(*) as payments, SUM(i.amount) as amount')
@@ -123,6 +123,6 @@ class AdminReports
             $points[] = ['from' => $first->toDateString(), 'to' => $last->toDateString(), 'value' => $value];
         }
 
-        return compact('interval','points');
+        return compact('interval', 'points');
     }
 }

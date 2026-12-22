@@ -1,5 +1,14 @@
 <x-platform :title="$teacher ? 'اشتراكاتي وفواتيري':'الاشتراكات والفواتير'">
     @include('billing.notice')
+    @can('view-finance')
+        <div class="flex flex-wrap gap-2 mb-4">
+            <x-ui.button variant="outline" :href="route('refunds.index')">طلبات الاسترداد</x-ui.button>
+            @can('manage-billing')
+                <x-ui.button variant="outline" :href="route('marketing.index')">العروض وإعدادات الفواتير</x-ui.button>
+                <x-ui.button variant="outline" :href="route('invoice-mail.index')">بريد الفواتير</x-ui.button>
+            @endcan
+        </div>
+    @endcan
     <div class="grid sm:grid-cols-3 gap-4 mb-6">
         @foreach(['الاشتراكات النشطة'=>$active,'بانتظار الدفع'=>$pending,'إجمالي المدفوعات'=>number_format($total/100,2).' ر.س'] as $label=>$value)
             <div class="bg-white rounded-card p-5 border border-line">
@@ -41,6 +50,7 @@
                 <a href="{{ route('billing.show',$invoice) }}" class="ds-focus py-5 flex flex-wrap items-center gap-4 hover:bg-surface">
                     <div class="flex-1 min-w-48">
                         <strong class="block break-words">{{ $invoice->plan_name }}</strong>
+                        <span class="text-xs text-brand-saudi">{{ App\Models\Invoice::KINDS[$invoice->kind] }}</span>
                         @unless($teacher)<p class="mt-1 text-sm">{{ $invoice->buyer }}</p>@endunless
                         <bdi class="text-xs text-ink-secondary break-all">{{ $invoice->number }}</bdi>
                     </div>

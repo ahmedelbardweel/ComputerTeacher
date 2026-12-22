@@ -1,6 +1,7 @@
 <?php
 
 return [
+    'pdf' => ['browser' => env('PDF_BROWSER_PATH')],
     'taqnyat' => [
         'token' => env('TAQNYAT_TOKEN'),
         'sender' => env('TAQNYAT_SENDER'),

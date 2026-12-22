@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Invoice;
 use App\Models\MessageSetting;
 use Illuminate\Mail\MailManager;
 use Illuminate\Mail\Message;
@@ -44,6 +45,17 @@ class BrevoMailer
         $this->mail->purge('brevo');
 
         return (new MailMessage)->mailer('brevo')->from($setting->sender_email, $setting->sender_name);
+    }
+
+    public function invoice(MessageSetting $setting, Invoice $invoice): bool
+    {
+        $mailer = $this->mail->build($this->smtp($setting));
+        $url = rtrim(config('app.url'), '/').route('billing.show', $invoice, false);
+
+        return $mailer->send('mail.alert', compact('invoice', 'url'), function (Message $message) use ($setting, $invoice): void {
+            $message->from($setting->sender_email, $setting->sender_name)->to($invoice->user->email)
+                ->subject('فاتورة معلم الحاسب · '.$invoice->number);
+        }) !== null;
     }
 
     public function test(MessageSetting $setting, string $recipient): bool

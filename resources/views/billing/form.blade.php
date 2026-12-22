@@ -26,6 +26,7 @@
                     hint="اسم واضح ومختصر يظهر للمعلمين في صفحة الباقات والفواتير."
                     data-preview-input="name"
                 />
+                <x-ui.input name="trial_days" type="number" min="0" max="30" required label="أيام التجربة المجانية" :value="old('trial_days',$plan->trial_days??0)" hint="صفر لإيقاف التجربة. يمكن لكل معلم تجربتها مرة واحدة حتى نهاية الفصل."/>
 
                 <div>
                     <label for="plan-description" class="mb-1 block text-xs font-medium text-ink-secondary">وصف مختصر (اختياري)</label>

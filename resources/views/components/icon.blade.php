@@ -1,6 +1,11 @@
 @props(['name'])
 @php
 $paths=[
+'toolbox'=>'M3 7h18v13H3zM8 7V4h8v3M3 12h18M10 12v3h4v-3',
+'license.index'=>'M2 9l10-5 10 5-10 5-10-5zM6 11v6q6 5 12 0v-6M22 9v7',
+'award'=>'M19 9a7 7 0 1 1-14 0 7 7 0 0 1 14 0M7 14l-2 8 7-3 7 3-2-8M9 9l2 2 4-4',
+'marketing.index'=>'M3 3h9l10 10-9 9L3 12zM8 8h.01M10 16l6-6M11 11h.01M15 15h.01',
+'refunds.index'=>'M3 10a9 9 0 1 1 2 8M3 4v6h6M8 13h8m-3-3 3 3-3 3',
 'teacher.support.index'=>'M4 13V9a8 8 0 0 1 16 0v7a5 5 0 0 1-5 5h-3M4 10h3v7H4a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2zm16 0h-3v7h3a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2z',
 'admin.support.index'=>'M3 4h18v13H9l-6 4zM7 9h10M7 13h6',
 'attachment'=>'M21 11 12 20a6 6 0 0 1-8-9l9-9a4 4 0 0 1 6 6l-9 9a2 2 0 0 1-3-3l8-8',

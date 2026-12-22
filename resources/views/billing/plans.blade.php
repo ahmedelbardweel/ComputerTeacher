@@ -12,7 +12,9 @@
         <p class="text-ink-secondary text-xs sm:text-sm leading-6">
             {{ $teacher ? 'دفعة واحدة دون تجديد تلقائي. يبدأ الوصول بعد تأكيد الدفع وينتهي في التاريخ الموضح.' : 'أدِر باقات الاشتراك للمعلمين، حدّد الأسعار وعدد الأجهزة والمقررات المشمولة لكل باقة.' }}
         </p>
-        <div class="flex items-center gap-2 shrink-0">
+        <div class="flex flex-wrap items-center gap-2">
+            @can('admin')<x-ui.button variant="outline" size="sm" :href="route('services.index')">إدارة خدمات المعلم</x-ui.button>@endcan
+            @can('manage-billing')<x-ui.button variant="outline" size="sm" :href="route('marketing.index')">العروض والكوبونات</x-ui.button>@endcan
             @unless($teacher)
                 <x-ui.button variant="outline" size="sm" :href="route('billing.index')">الاشتراكات والفواتير</x-ui.button>
             @else
@@ -78,7 +80,7 @@
             @php
                 $isAvailable = $plan->available();
                 $planState = $isAvailable ? 'available' : ($plan->is_active ? 'out' : 'draft');
-                $owned = $teacher && $plan->offerings->every(fn ($item) => $access->get($item->course_id)?->contains($item->term_id));
+                $owned = $teacher && !array_diff_key($benefits[$plan->id],$availableServices) && $plan->offerings->every(fn ($item) => $access->get($item->course_id)?->contains($item->term_id));
                 $topBarClass = match ($planState) {
                     'available' => 'bg-brand-saudi',
                     'out'       => 'bg-warning',
@@ -120,12 +122,16 @@
                     <div class="rounded-control border border-line bg-surface p-3.5">
                         <div class="flex items-baseline justify-between gap-2">
                             <div>
-                                <strong class="text-2xl font-bold text-brand-saudi tabular-nums" dir="ltr">{{ $plan->price() }}</strong>
+                                <strong class="text-2xl font-bold text-brand-saudi tabular-nums" dir="ltr">{{ $teacher?number_format($quotes[$plan->id]['total']/100,2):$plan->price() }}</strong>
                                 <span class="text-xs font-semibold text-ink-secondary">ر.س</span>
                             </div>
                             <x-ui.badge variant="mint">دفعة واحدة</x-ui.badge>
                         </div>
 
+                        @if($teacher && $quotes[$plan->id]['discount'])
+                            <p class="text-brand-saudi text-xs mt-2">{{ $quotes[$plan->id]['offer'] }} · خصم {{ number_format($quotes[$plan->id]['discount']/100,2) }} ر.س</p>
+                        @endif
+                        @if($plan->trial_days)<p class="mt-1 text-xs text-ink-secondary">تجربة مجانية حتى {{ $plan->trial_days }} يومًا لمرة واحدة</p>@endif
                         <div class="mt-2.5 grid grid-cols-2 gap-2 border-t border-line pt-2.5 text-xs">
                             <div class="flex items-center gap-1.5 text-ink-secondary">
                                 <span class="text-brand-saudi shrink-0"><x-icon name="activity"/></span>
@@ -144,6 +150,16 @@
                         @endif
                     </div>
 
+                    @if($benefits[$plan->id])
+                        <div class="text-xs">
+                            <p class="font-semibold text-ink-secondary mb-2">خدمات المعلم المشمولة</p>
+                            <div class="flex flex-wrap gap-1.5">
+                                @foreach($benefits[$plan->id] as $benefit)
+                                    <x-ui.badge variant="mint">{{ $benefit }}</x-ui.badge>
+                                @endforeach
+                            </div>
+                        </div>
+                    @endif
                     {{-- Included Offerings List --}}
                     <div class="flex-1">
                         <p class="mb-2 text-xs font-semibold text-ink-secondary">المقررات المشمولة ({{ $plan->offerings->count() }})</p>
@@ -162,14 +178,26 @@
 
                     {{-- Card Footer Actions --}}
                     <div class="mt-auto border-t border-line pt-3.5">
-                        @if($teacher && $owned)
+                        @if($teacher && $subscribedPlans->contains($plan->id))
+                            <x-ui.button variant="outline" full :href="route('teacher.billing')">تفاصيل اشتراكي والتجديد</x-ui.button>
+                        @elseif($teacher && $owned)
                             <x-ui.button variant="neutral" full :href="route('teacher.courses')">مقرراتك مفعّلة</x-ui.button>
+                            <x-ui.button class="mt-2" variant="outline" full :href="route('teacher.billing')">اشتراكاتي والتجديد</x-ui.button>
                         @elseif($teacher)
                             <form method="post" action="{{ route('teacher.order',$plan) }}">
                                 @csrf
                                 <input type="hidden" name="revision" value="{{ $plan->revision }}">
+                                <div class="mb-2"><x-ui.input name="coupon" maxlength="40" placeholder="كود الخصم (اختياري)" aria-label="كود الخصم" hint="يُطبق الخصم الأكبر دون جمع العروض."/></div>
                                 <x-ui.button variant="saudi" type="submit" full>مراجعة الطلب <x-icon name="arrow"/></x-ui.button>
                             </form>
+                            @if($plan->trial_days && !$usedTrials->contains($plan->id))
+                                <form class="mt-2" method="post" action="{{ route('teacher.order',$plan) }}">
+                                    @csrf
+                                    <input type="hidden" name="revision" value="{{ $plan->revision }}">
+                                    <input type="hidden" name="kind" value="trial">
+                                    <x-ui.button type="submit" variant="outline" full>ابدأ التجربة المجانية</x-ui.button>
+                                </form>
+                            @endif
                         @else
                             <div class="flex items-center gap-2">
                                 @can('manage-billing')

@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\DB;
 
 class TeacherNotifications
 {
-    public const LABELS = ['support' => 'الدعم الفني', 'file' => 'ملف جديد', 'active' => 'اشتراك نشط', 'ending' => 'اشتراك قارب على الانتهاء', 'expired' => 'انتهى الاشتراك', 'suspended' => 'اشتراك موقوف'];
+    public const LABELS = ['scheduled' => 'تجديد مجدول', 'support' => 'الدعم الفني', 'file' => 'ملف جديد', 'active' => 'اشتراك نشط', 'ending' => 'اشتراك قارب على الانتهاء', 'expired' => 'انتهى الاشتراك', 'suspended' => 'اشتراك موقوف'];
 
     // Build the feed from visible resources, so withdrawn files disappear immediately.
     public function feed(User $teacher): Builder
@@ -21,9 +21,9 @@ class TeacherNotifications
             ->toBase();
         $bills = DB::table('subscriptions as s')->join('invoices as i', 'i.id', '=', 's.invoice_id')
             ->where('i.user_id', $teacher->id)->where('i.status', 'paid')->where('i.mode', $teacher->accessMode())
-            ->selectRaw("CASE WHEN s.ends_on < ? THEN 'expired' WHEN s.suspended_at IS NOT NULL THEN 'suspended' WHEN s.ends_on <= ? THEN 'ending' ELSE 'active' END as kind,
+            ->selectRaw("CASE WHEN s.ends_on < ? THEN 'expired' WHEN s.suspended_at IS NOT NULL THEN 'suspended' WHEN s.starts_on > ? THEN 'scheduled' WHEN s.ends_on <= ? THEN 'ending' ELSE 'active' END as kind,
                 i.id as item_id, i.plan_name as title, NULL as course_id, s.updated_at as event_at, s.ends_on, NULL as ticket_id, NULL as ticket_event",
-                [today()->toDateString(), today()->addDays(7)->toDateString()]);
+                [today()->toDateString(), today()->toDateString(), today()->addDays(7)->toDateString()]);
 
         $support = DB::table('support_messages as m')->join('support_tickets as t', 't.id', '=', 'm.ticket_id')
             ->where('t.teacher_id', $teacher->id)->where('m.from_staff', true)

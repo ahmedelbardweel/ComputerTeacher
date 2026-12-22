@@ -134,6 +134,10 @@
         @apply text-[1.35rem] font-semibold leading-[1.25] text-ink;
     }
 
+    form:not(:has(input[name="audience"][value="plans"]:checked)) > .service-plans {
+        display: none;
+    }
+
     .no-scrollbar::-webkit-scrollbar {
         display: none;
     }
