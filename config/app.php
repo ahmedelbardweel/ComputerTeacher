@@ -15,6 +15,8 @@ return [
 
     'name' => env('APP_NAME', 'Laravel'),
 
+    'owner_setup_code' => env('OWNER_SETUP_CODE'),
+
     /*
     |--------------------------------------------------------------------------
     | Application Environment

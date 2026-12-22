@@ -25,7 +25,7 @@
                 <form method="post" action="{{ route($action) }}" class="grid gap-5">
                     @csrf
                     @if($mode === 'setup')
-                        <x-ui.input label="رمز الإعداد" type="password" name="current_password" dir="ltr" autocomplete="off" hint="storage/app/private/owner-code.txt" required/>
+                        <x-ui.input label="رمز الإعداد" type="text" name="current_password" dir="ltr" autocomplete="off" hint="أدخل رمز OWNER_SETUP_CODE (أو من storage/app/private/owner-code.txt)" required/>
                     @endif
                     @if($mode === 'reset')
                         <input type="hidden" name="token" value="{{ $token }}">

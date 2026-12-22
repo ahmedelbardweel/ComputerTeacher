@@ -32,7 +32,7 @@ class AccessController extends Controller
         return view('access', [
             'mode' => 'login',
             'registrationOpen' => $installed,
-            'setupAvailable' => ! $installed && Storage::disk('local')->exists('owner-code.txt'),
+            'setupAvailable' => ! $installed && (Storage::disk('local')->exists('owner-code.txt') || filled(config('app.owner_setup_code'))),
         ]);
     }
 
@@ -76,7 +76,7 @@ class AccessController extends Controller
 
     public function setup(): View
     {
-        abort_if(User::exists() || ! Storage::disk('local')->exists('owner-code.txt'), 404);
+        abort_if(User::exists() || (! Storage::disk('local')->exists('owner-code.txt') && blank(config('app.owner_setup_code'))), 404);
 
         return view('access', ['mode' => 'setup']);
     }
@@ -86,10 +86,14 @@ class AccessController extends Controller
         return Cache::lock('create-first-owner', 30)->block(5, function () use ($request): RedirectResponse {
             abort_if(User::exists(), 404);
             $disk = Storage::disk('local');
-            $secret = trim((string) $disk->get('owner-code.txt'));
-            abort_unless($secret !== '', 404);
-            if (! hash_equals($secret, trim((string) $request->string('current_password')))) {
-                return back()->withErrors(['current_password' => 'رمز الإعداد غير صحيح. انسخه من الملف المحلي.']);
+            $fileSecret = trim((string) $disk->get('owner-code.txt'));
+            $envSecret = trim((string) config('app.owner_setup_code'));
+            abort_unless($fileSecret !== '' || $envSecret !== '', 404);
+            $input = trim((string) $request->string('current_password'));
+            $matches = ($fileSecret !== '' && hash_equals($fileSecret, $input))
+                || ($envSecret !== '' && hash_equals($envSecret, $input));
+            if (! $matches) {
+                return back()->withErrors(['current_password' => 'رمز الإعداد غير صحيح. تأكد من كتابته بشكل مطابق لـ OWNER_SETUP_CODE.']);
             }
             $data = $request->validate(['name' => 'required|string|max:120', 'email' => 'required|string|email|max:255', 'password' => 'required|string|min:12|max:72|confirmed']);
             $user = new User($data);
