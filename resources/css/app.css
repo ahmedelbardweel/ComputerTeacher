@@ -1,0 +1,138 @@
+@import 'tailwindcss';
+
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.blade.php';
+@source '../views/**/*.blade.php';
+
+/*
+|--------------------------------------------------------------------------
+| معلم الحاسب — Saudi National Identity Design System (Tailwind CSS v4)
+|--------------------------------------------------------------------------
+| Inspired by the Saudi Flag (#006C35 & #FFFFFF) + crisp gray borders + 5px radii.
+| Includes full compatibility aliases for brand-cobalt / brand-lime / brand-coral.
+*/
+@theme {
+    /* Typography */
+    --font-sans: 'Changa', 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol', 'Noto Color Emoji';
+
+    /* Saudi Flag Inspired Brand Palette */
+    --color-brand-saudi: #006C35;         /* Official Saudi Flag Green */
+    --color-brand-saudi-hover: #00572A;
+    --color-brand-saudi-deep: #004622;    /* Royal Deep Palm Green */
+    --color-brand-saudi-deep-hover: #00371A;
+    --color-brand-saudi-accent: #169853;  /* Fresh Emerald Highlight */
+    --color-brand-saudi-soft: #EAF5EE;    /* Soft Mint Surface */
+    --color-brand-saudi-border: #B6DEC7;  /* Subtle Green Border */
+
+    --color-brand-obsidian: #151B18;      /* Deep Green-Tinted Charcoal */
+    --color-brand-obsidian-hover: #212A25;
+
+    /* Compatibility Aliases -> Mapped to Official Saudi Palette */
+    --color-brand-cobalt: #006C35;
+    --color-brand-cobalt-hover: #00572A;
+    --color-brand-cobalt-border: #9ED4B7;
+    --color-brand-cobalt-soft: #EAF5EE;
+
+    --color-brand-lime: #DFF4E8;
+    --color-brand-lime-hover: #CBEBD9;
+    --color-brand-lime-soft: #EAF5EE;
+
+    --color-brand-coral: #004622;
+    --color-brand-coral-hover: #00371A;
+    --color-brand-coral-soft: #FEF3E6;
+
+    /* Neutrals & Crisp Gray Borders */
+    --color-canvas: #FFFFFF;
+    --color-surface: #F6F7F8;             /* Clean Light Neutral Gray */
+    --color-surface-subtle: #EFF1F3;
+    --color-surface-hover: #E7EAEE;
+
+    --color-line: #D8DCE0;                /* Primary Gray Border */
+    --color-line-strong: #C2C8D0;         /* Emphasized Gray Border */
+
+    /* Ink (Text Hierarchy) */
+    --color-ink: #151B18;
+    --color-ink-secondary: #434B47;
+    --color-ink-muted: #6C7570;
+    --color-ink-subtle: #969E9A;
+
+    /* Semantic Feedback */
+    --color-success: #006C35;
+    --color-success-soft: #EAF5EE;
+    --color-warning: #B45309;
+    --color-warning-soft: #FEF3C7;
+    --color-danger: #B91C1C;
+    --color-danger-soft: #FEE2E2;
+
+    /* Uniform 5px Border Radius Scale */
+    --radius-shell: 5px;
+    --radius-card: 5px;
+    --radius-nav: 5px;
+    --radius-control: 5px;
+    --radius-badge: 5px;
+    --radius-pill: 5px;
+}
+
+@layer base {
+    html {
+        font-size: 14px;
+        font-family: var(--font-sans);
+        font-optical-sizing: auto;
+        color: var(--color-ink);
+        background-color: var(--color-surface);
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+        scroll-behavior: smooth;
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+    }
+
+    section[id] {
+        scroll-margin-top: 4.25rem;
+    }
+
+    html::-webkit-scrollbar,
+    body::-webkit-scrollbar {
+        display: none;
+    }
+
+    body {
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+    }
+
+    ::selection {
+        background-color: var(--color-brand-saudi);
+        color: #FFFFFF;
+    }
+}
+
+@layer components {
+    .ds-focus {
+        @apply focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-saudi;
+    }
+
+    .ds-page-title {
+        @apply text-[1.35rem] font-semibold tracking-tight leading-tight text-ink;
+    }
+
+    .ds-section-title {
+        @apply text-[1.0625rem] font-semibold tracking-tight leading-snug text-ink;
+    }
+
+    .ds-card-title {
+        @apply text-[1rem] font-semibold leading-[1.35];
+    }
+
+    .ds-promo-title {
+        @apply text-[1.35rem] font-semibold leading-[1.25] text-ink;
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+        display: none;
+    }
+    .no-scrollbar {
+        -ms-overflow-style: none;
+        scrollbar-width: none;
+    }
+}
