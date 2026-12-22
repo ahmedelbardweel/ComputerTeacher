@@ -83,31 +83,6 @@
                 </div>
             @endforeach
         </div>
-
-        {{-- Compact Step Guide Bar --}}
-        <div class="mt-3 flex flex-wrap items-center justify-between gap-2 rounded-card border border-line bg-canvas px-4 py-2.5 text-xs">
-            <div class="flex items-center gap-2 text-ink-secondary">
-                <x-ui.badge variant="saudi">مرحلة {{ $currentIndex + 1 }} من {{ count($steps) }}</x-ui.badge>
-                <span>
-                    {{ match($section) {
-                        AcademicSection::Years => 'ابدأ بإضافة السنة الدراسية وتواريخها، ثم انتقل لإضافة الفصول الدراسية.',
-                        AcademicSection::Terms => 'اربط كل فصل دراسي بالسنة الدراسية وحدّد بداية ونهاية الفصل.',
-                        AcademicSection::Stages => 'أضف المراحل التعليمية (مثل: الابتدائية، المتوسطة، الثانوية).',
-                        AcademicSection::Grades => 'أضف الصفوف الدراسية واربط كل صف بمرحلته التعليمية.',
-                        AcademicSection::Courses => 'الخطوة الأخيرة: أضف المقررات واربطها بالصف والفصول، ثم ارفع ملفاتها في مكتبة المحتوى.',
-                    } }}
-                </span>
-            </div>
-            @if($nextStep)
-                <a href="{{ route('academics.index', $nextStep) }}" class="ds-focus inline-flex items-center gap-1.5 font-semibold text-brand-saudi hover:underline shrink-0">
-                    المرحلة التالية: {{ $nextStep->title() }} <x-icon name="arrow"/>
-                </a>
-            @else
-                <a href="{{ route('library') }}" class="ds-focus inline-flex items-center gap-1.5 font-semibold text-brand-saudi hover:underline shrink-0">
-                    انتقل إلى مكتبة المحتوى <x-icon name="arrow"/>
-                </a>
-            @endif
-        </div>
     </nav>
 
     @php
