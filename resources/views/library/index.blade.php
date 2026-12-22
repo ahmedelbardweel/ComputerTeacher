@@ -14,69 +14,78 @@
         <a href="{{ route('library') }}" class="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-saudi hover:underline"><x-icon name="library"/> تغيير المقرر</a>
     </div>
 
-    {{-- 4-Step Library Cards + Connected Step Track --}}
+    {{-- 4-Step Library Cards + Vertical Stems & Filled Horizontal Stage Track --}}
     <nav aria-label="خطوات إدارة محتوى المقرر" class="mb-5">
         <div class="grid grid-cols-2 xl:grid-cols-4 gap-3">
             @foreach($steps as $index => $tab)
                 @php
                     $isCurrent = $section === $tab;
                     $isDone = $counts[$tab->value] > 0;
+                    $stemActive = $isCurrent || $index <= $currentIndex || $isDone;
+                    $prevFilled = $index > 0 && $index <= $currentIndex;
+                    $nextFilled = ! $loop->last && $index < $currentIndex;
+                    $prevSoft = $index > 0 && ! $prevFilled && $counts[$steps[$index - 1]->value] > 0 && $isDone;
+                    $nextSoft = ! $loop->last && ! $nextFilled && $isDone && $counts[$steps[$index + 1]->value] > 0;
                 @endphp
-                <a href="{{ route('library.index',[$course,$tab]) }}" @if($isCurrent) aria-current="page" @endif
-                    @class([
-                        'ds-focus p-3.5 flex flex-col gap-2.5 rounded-nav border transition-all',
-                        'bg-brand-saudi border-brand-saudi text-white' => $isCurrent,
-                        'bg-canvas border-line hover:border-brand-saudi' => ! $isCurrent,
-                    ])>
-                    <div class="flex items-center justify-between gap-2">
-                        <span @class(['text-brand-saudi' => ! $isCurrent, 'text-white' => $isCurrent])><x-icon :name="$tab->value"/></span>
-                        <span @class([
-                            'rounded-[5px] px-2 py-0.5 text-[10px] font-semibold',
-                            'bg-white/15 text-white' => $isCurrent,
-                            'bg-brand-saudi-soft text-brand-saudi border border-brand-saudi-border' => ! $isCurrent && $isDone,
-                            'bg-surface text-ink-muted border border-line' => ! $isCurrent && ! $isDone,
-                        ])>الخطوة {{ $index + 1 }}</span>
-                    </div>
-                    <div class="flex items-end justify-between gap-2">
-                        <span class="text-sm font-semibold">{{ $tab->title() }}</span>
-                        <strong class="text-lg font-bold tabular-nums">{{ $counts[$tab->value] }}</strong>
-                    </div>
-                </a>
-            @endforeach
-        </div>
-
-        {{-- Connected Horizontal Step Track Underneath Cards --}}
-        <div class="hidden xl:block mt-3 px-8">
-            <div class="relative grid grid-cols-4 items-center">
-                <div class="pointer-events-none absolute inset-x-[12.5%] top-1/2 h-[2px] -translate-y-1/2 bg-line"></div>
-                <div class="pointer-events-none absolute start-[12.5%] top-1/2 h-[2px] -translate-y-1/2 bg-brand-saudi transition-all duration-300" style="width: {{ round($stepProgress * 0.75) }}%"></div>
-
-                @foreach($steps as $index => $tab)
-                    @php
-                        $isCurrent = $section === $tab;
-                        $isDone = $counts[$tab->value] > 0;
-                    @endphp
-                    <a href="{{ route('library.index',[$course,$tab]) }}" class="relative z-10 flex flex-col items-center gap-1 group">
-                        <span @class([
-                            'grid size-7 place-items-center rounded-[5px] text-xs font-bold transition-all',
-                            'bg-brand-saudi text-white ring-4 ring-brand-saudi-soft' => $isCurrent,
-                            'bg-brand-saudi-soft text-brand-saudi border border-brand-saudi' => ! $isCurrent && $isDone,
-                            'bg-canvas text-ink-muted border border-line group-hover:border-brand-saudi group-hover:text-brand-saudi' => ! $isCurrent && ! $isDone,
+                <div class="flex flex-col">
+                    <a href="{{ route('library.index',[$course,$tab]) }}" @if($isCurrent) aria-current="page" @endif
+                        @class([
+                            'ds-focus p-4 flex flex-col gap-3 rounded-nav border transition-colors',
+                            'bg-brand-saudi border-brand-saudi text-white' => $isCurrent,
+                            'bg-canvas border-line hover:border-brand-saudi' => ! $isCurrent,
                         ])>
-                            @if(! $isCurrent && $isDone)
-                                <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
-                            @else
-                                {{ $index + 1 }}
-                            @endif
-                        </span>
-                        <span @class([
-                            'text-[11px] font-medium transition-colors',
-                            'text-brand-saudi font-semibold' => $isCurrent,
-                            'text-ink-secondary group-hover:text-brand-saudi' => ! $isCurrent,
-                        ])>{{ $tab->title() }}</span>
+                        <div class="flex items-center justify-between">
+                            <span @class(['text-brand-saudi' => ! $isCurrent, 'text-white' => $isCurrent])><x-icon :name="$tab->value"/></span>
+                            <strong class="text-xl font-semibold tabular-nums">{{ $counts[$tab->value] }}</strong>
+                        </div>
+                        <span class="font-medium">{{ $tab->title() }}</span>
                     </a>
-                @endforeach
-            </div>
+
+                    <div class="hidden xl:flex flex-col items-center">
+                        <span @class([
+                            '-mt-px h-5 w-[2px] transition-colors',
+                            'bg-brand-saudi' => $stemActive,
+                            'bg-line-strong' => ! $stemActive,
+                        ])></span>
+
+                        <div class="relative flex h-3.5 w-full items-center justify-center">
+                            @if($index > 0)
+                                <div class="absolute start-[-6px] h-2 w-[calc(50%+6px)] border-y border-line bg-surface overflow-hidden">
+                                    @if($prevFilled)
+                                        <div class="h-full w-full bg-brand-saudi transition-all duration-300"></div>
+                                    @elseif($prevSoft)
+                                        <div class="h-full w-full bg-brand-saudi/35 transition-all duration-300"></div>
+                                    @endif
+                                </div>
+                            @endif
+
+                            @if(! $loop->last)
+                                <div class="absolute end-[-6px] h-2 w-[calc(50%+6px)] border-y border-line bg-surface overflow-hidden">
+                                    @if($nextFilled)
+                                        <div class="h-full w-full bg-brand-saudi transition-all duration-300"></div>
+                                    @elseif($nextSoft)
+                                        <div class="h-full w-full bg-brand-saudi/35 transition-all duration-300"></div>
+                                    @endif
+                                </div>
+                            @endif
+
+                            <a href="{{ route('library.index',[$course,$tab]) }}" aria-label="مرحلة {{ $index + 1 }}: {{ $tab->title() }}"
+                                @class([
+                                    'relative z-10 size-3.5 rounded-full border-2 transition-all',
+                                    'bg-brand-saudi border-brand-saudi ring-4 ring-brand-saudi-soft' => $isCurrent,
+                                    'bg-brand-saudi border-brand-saudi' => ! $isCurrent && ($index < $currentIndex || $isDone),
+                                    'bg-canvas border-line-strong hover:border-brand-saudi' => ! $isCurrent && ! ($index < $currentIndex || $isDone),
+                                ])></a>
+                        </div>
+
+                        <a href="{{ route('library.index',[$course,$tab]) }}" @class([
+                            'mt-1.5 text-[11px] font-semibold transition-colors',
+                            'text-brand-saudi' => $isCurrent,
+                            'text-ink-secondary hover:text-brand-saudi' => ! $isCurrent,
+                        ])>مرحلة {{ $index + 1 }}</a>
+                    </div>
+                </div>
+            @endforeach
         </div>
     </nav>
 
