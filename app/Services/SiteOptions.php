@@ -101,7 +101,7 @@ class SiteOptions
     public static function flushHomepageCache(): void
     {
         if (! app()->runningUnitTests()) {
-            Cache::store('file')->forget('visitor.home.v1');
+            Cache::store('file')->forget('visitor.home.v2');
         }
     }
 
@@ -117,7 +117,7 @@ class SiteOptions
 
         if (! app()->runningUnitTests()) {
             Cache::store('file')->forget('site_options.v1');
-            Cache::store('file')->forget('visitor.home.v1');
+            Cache::store('file')->forget('visitor.home.v2');
         }
     }
 

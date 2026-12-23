@@ -17,8 +17,8 @@
     $home = request()->routeIs('visitor.preview') ? route('visitor.preview') : route('home');
     $whatsapp = App\Services\SiteOptions::whatsapp($site);
     $landing = App\Services\SiteOptions::landing($site);
-    $hasNews = ($newsPosts ?? collect())->isNotEmpty();
-    $hasReviews = ($testimonials ?? collect())->isNotEmpty();
+    $hasNews = ! empty($newsPosts);
+    $hasReviews = ! empty($testimonials);
     $navLinks = array_filter([
         'plans' => ! empty($landing['show_plans']) ? $landing['plans_title'] : null,
         'services' => ! empty($landing['show_services']) ? $landing['services_title'] : null,
@@ -238,70 +238,65 @@
                         @endif
                     </div>
 
-                    @if(($plans ?? collect())->isNotEmpty())
+                    @if(! empty($plans))
                         <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
                             @foreach($plans as $plan)
-                                @php
-                                    $quote = $quotes[$plan->id] ?? null;
-                                    $planBenefits = $benefits[$plan->id] ?? [];
-                                    $finalPrice = $quote ? number_format($quote['total'] / 100, 2) : $plan->price();
-                                @endphp
                                 <article class="reveal flex flex-col justify-between rounded-card border border-line bg-canvas p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-line-strong hover:shadow-xs">
                                     <div>
                                         <div class="flex items-start justify-between gap-2">
-                                            <h3 class="text-base font-bold text-ink break-words">{{ $plan->name }}</h3>
+                                            <h3 class="text-base font-bold text-ink break-words">{{ $plan['name'] }}</h3>
                                             <x-ui.badge variant="mint" class="shrink-0">دفعة واحدة</x-ui.badge>
                                         </div>
 
-                                        @if($plan->description)
-                                            <p class="mt-1.5 text-xs leading-6 text-ink-secondary break-words">{{ $plan->description }}</p>
+                                        @if(! empty($plan['description']))
+                                            <p class="mt-1.5 text-xs leading-6 text-ink-secondary break-words">{{ $plan['description'] }}</p>
                                         @endif
 
                                         {{-- Price Box --}}
                                         <div class="mt-4 rounded-control border border-line bg-surface p-3.5">
                                             <div class="flex items-baseline justify-between gap-2">
                                                 <div>
-                                                    <strong class="text-2xl font-extrabold text-brand-saudi tabular-nums" dir="ltr">{{ $finalPrice }}</strong>
+                                                    <strong class="text-2xl font-extrabold text-brand-saudi tabular-nums" dir="ltr">{{ $plan['price'] }}</strong>
                                                     <span class="text-xs font-semibold text-ink-secondary">ر.س</span>
                                                 </div>
-                                                <span class="text-[11px] font-medium text-ink-muted">{{ $plan->days }} يومًا · {{ $plan->device_limit }} أجهزة</span>
+                                                <span class="text-[11px] font-medium text-ink-muted">{{ $plan['days'] }} يومًا · {{ $plan['device_limit'] }} أجهزة</span>
                                             </div>
 
-                                            @if($quote && ! empty($quote['discount']))
+                                            @if(! empty($plan['discount']))
                                                 <p class="mt-1.5 text-xs font-semibold text-brand-saudi">
-                                                    {{ $quote['offer'] }} · خصم {{ number_format($quote['discount'] / 100, 2) }} ر.س
+                                                    {{ $plan['offer'] }} · خصم {{ number_format($plan['discount'] / 100, 2) }} ر.س
                                                 </p>
                                             @endif
 
-                                            @if($plan->trial_days)
-                                                <p class="mt-1 text-[11px] text-ink-secondary">تشمل تجربة مجانية حتى {{ $plan->trial_days }} يومًا</p>
+                                            @if(! empty($plan['trial_days']))
+                                                <p class="mt-1 text-[11px] text-ink-secondary">تشمل تجربة مجانية حتى {{ $plan['trial_days'] }} يومًا</p>
                                             @endif
                                         </div>
 
                                         {{-- Included Courses --}}
-                                        @if($plan->offerings->isNotEmpty())
+                                        @if(! empty($plan['offerings']))
                                             <div class="mt-4">
-                                                <p class="mb-1.5 text-[11px] font-bold text-ink-muted">المقررات المشمولة ({{ $plan->offerings->count() }}):</p>
+                                                <p class="mb-1.5 text-[11px] font-bold text-ink-muted">المقررات المشمولة ({{ count($plan['offerings']) }}):</p>
                                                 <ul class="space-y-1.5 text-xs text-ink-secondary">
-                                                    @foreach($plan->offerings->take(5) as $offering)
+                                                    @foreach(array_slice($plan['offerings'], 0, 5) as $offering)
                                                         <li class="flex items-start gap-2">
                                                             <span class="mt-0.5 shrink-0 text-brand-saudi [&_svg]:size-3.5"><x-icon name="check"/></span>
-                                                            <span class="break-words">{{ $offering->course->name }} <span class="text-ink-muted">· {{ $offering->term->name }}</span></span>
+                                                            <span class="break-words">{{ $offering['course'] }} <span class="text-ink-muted">· {{ $offering['term'] }}</span></span>
                                                         </li>
                                                     @endforeach
-                                                    @if($plan->offerings->count() > 5)
-                                                        <li class="text-[11px] font-semibold text-brand-saudi">+ {{ $plan->offerings->count() - 5 }} مقررات إضافية</li>
+                                                    @if(count($plan['offerings']) > 5)
+                                                        <li class="text-[11px] font-semibold text-brand-saudi">+ {{ count($plan['offerings']) - 5 }} مقررات إضافية</li>
                                                     @endif
                                                 </ul>
                                             </div>
                                         @endif
 
                                         {{-- Included Services --}}
-                                        @if(! empty($planBenefits))
+                                        @if(! empty($plan['benefits']))
                                             <div class="mt-3.5 border-t border-line pt-3">
                                                 <p class="mb-1.5 text-[11px] font-bold text-ink-muted">الخدمات المشمولة:</p>
                                                 <div class="flex flex-wrap gap-1.5">
-                                                    @foreach(array_slice($planBenefits, 0, 5) as $benefitLabel)
+                                                    @foreach(array_slice($plan['benefits'], 0, 5) as $benefitLabel)
                                                         <span class="rounded-control border border-line bg-surface px-2 py-0.5 text-[11px] text-ink-secondary">{{ $benefitLabel }}</span>
                                                     @endforeach
                                                 </div>
@@ -432,39 +427,39 @@
                     <div class="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
                         @foreach($newsPosts as $post)
                             <article class="reveal flex flex-col overflow-hidden rounded-card border border-line bg-canvas transition-all duration-200 hover:-translate-y-0.5 hover:border-line-strong hover:shadow-xs">
-                                @if($post->cover_path)
-                                    <a href="{{ route('visitor.news', $post) }}" class="block h-44 w-full overflow-hidden border-b border-line bg-surface">
-                                        <img src="{{ route('news.cover', $post) }}" alt="{{ $post->title }}" loading="lazy" decoding="async" class="h-full w-full object-cover transition-transform duration-300 hover:scale-[1.03]">
+                                @if(! empty($post['cover_url']))
+                                    <a href="{{ $post['url'] }}" class="block h-44 w-full overflow-hidden border-b border-line bg-surface">
+                                        <img src="{{ $post['cover_url'] }}" alt="{{ $post['title'] }}" loading="lazy" decoding="async" class="h-full w-full object-cover transition-transform duration-300 hover:scale-[1.03]">
                                     </a>
                                 @else
-                                    <a href="{{ route('visitor.news', $post) }}" class="flex h-28 w-full items-center justify-center border-b border-line bg-brand-saudi-soft/60 text-brand-saudi [&_svg]:size-8">
+                                    <a href="{{ $post['url'] }}" class="flex h-28 w-full items-center justify-center border-b border-line bg-brand-saudi-soft/60 text-brand-saudi [&_svg]:size-8">
                                         <x-icon name="news"/>
                                     </a>
                                 @endif
 
                                 <div class="flex flex-1 flex-col p-5">
                                     <div class="mb-2.5 flex flex-wrap items-center gap-1.5">
-                                        @if($post->is_pinned)
+                                        @if(! empty($post['is_pinned']))
                                             <x-ui.badge variant="saudi">مثبّت</x-ui.badge>
                                         @endif
-                                        @if($post->category)
-                                            <x-ui.badge variant="mint">{{ $post->category->name }}</x-ui.badge>
+                                        @if(! empty($post['category']))
+                                            <x-ui.badge variant="mint">{{ $post['category'] }}</x-ui.badge>
                                         @endif
-                                        <span class="ms-auto text-[11px] text-ink-muted tabular-nums">{{ ($post->published_at ?? $post->created_at)?->format('Y/m/d') }}</span>
+                                        <span class="ms-auto text-[11px] text-ink-muted tabular-nums">{{ $post['date'] }}</span>
                                     </div>
 
                                     <h3 class="text-sm font-bold leading-snug text-ink break-words">
-                                        <a href="{{ route('visitor.news', $post) }}" class="ds-focus transition-colors hover:text-brand-saudi">
-                                            {{ $post->title }}
+                                        <a href="{{ $post['url'] }}" class="ds-focus transition-colors hover:text-brand-saudi">
+                                            {{ $post['title'] }}
                                         </a>
                                     </h3>
 
                                     <p class="mt-2 line-clamp-3 text-xs leading-7 text-ink-secondary break-words">
-                                        {{ $post->excerpt ?: Str::limit(strip_tags($post->body), 145) }}
+                                        {{ $post['excerpt'] ?: Str::limit(strip_tags($post['body']), 145) }}
                                     </p>
 
                                     <div class="mt-auto mt-4 flex justify-end border-t border-line pt-3.5">
-                                        <a href="{{ route('visitor.news', $post) }}" class="inline-flex items-center gap-1.5 text-xs font-bold text-brand-saudi hover:underline">
+                                        <a href="{{ $post['url'] }}" class="inline-flex items-center gap-1.5 text-xs font-bold text-brand-saudi hover:underline">
                                             قراءة التفاصيل <span class="[&_svg]:size-3.5"><x-icon name="arrow"/></span>
                                         </a>
                                     </div>
@@ -509,28 +504,28 @@
                                 <article class="reveal flex flex-col justify-between gap-4 rounded-card border border-line bg-canvas p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-line-strong hover:shadow-xs">
                                     <div>
                                         <div class="mb-3 flex items-center justify-between gap-2">
-                                            <div class="flex items-center gap-0.5 text-amber-500" aria-label="تقييم {{ $review->rating }} من 5">
+                                            <div class="flex items-center gap-0.5 text-amber-500" aria-label="تقييم {{ $review['rating'] }} من 5">
                                                 @for($i = 1; $i <= 5; $i++)
-                                                    <span class="[&_svg]:size-4 {{ $i <= $review->rating ? '[&_svg]:fill-current' : 'text-line-strong' }}">
+                                                    <span class="[&_svg]:size-4 {{ $i <= $review['rating'] ? '[&_svg]:fill-current' : 'text-line-strong' }}">
                                                         <x-icon name="teacher.favorites"/>
                                                     </span>
                                                 @endfor
                                             </div>
-                                            @if($review->is_featured)
+                                            @if(! empty($review['is_featured']))
                                                 <x-ui.badge variant="mint">مثبّت</x-ui.badge>
                                             @endif
                                         </div>
-                                        <p class="text-sm leading-7 text-ink-secondary break-words">«{{ $review->body }}»</p>
+                                        <p class="text-sm leading-7 text-ink-secondary break-words">«{{ $review['body'] }}»</p>
                                     </div>
 
                                     <div class="flex items-center gap-3 border-t border-line pt-3.5">
                                         <span class="grid size-9 shrink-0 place-items-center rounded-control border border-brand-saudi-border bg-brand-saudi-soft text-xs font-bold text-brand-saudi">
-                                            {{ mb_substr($review->author_name, 0, 1) }}
+                                            {{ mb_substr($review['author_name'], 0, 1) }}
                                         </span>
                                         <div class="min-w-0">
-                                            <strong class="block truncate text-sm font-bold text-ink">{{ $review->author_name }}</strong>
-                                            @if($review->author_role)
-                                                <span class="block truncate text-xs text-ink-muted">{{ $review->author_role }}</span>
+                                            <strong class="block truncate text-sm font-bold text-ink">{{ $review['author_name'] }}</strong>
+                                            @if(! empty($review['author_role']))
+                                                <span class="block truncate text-xs text-ink-muted">{{ $review['author_role'] }}</span>
                                             @endif
                                         </div>
                                     </div>
