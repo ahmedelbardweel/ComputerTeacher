@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Testimonial;
+use App\Services\SiteOptions;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -81,12 +82,15 @@ class TestimonialController extends Controller
             'is_featured' => $request->boolean('is_featured'),
         ])->save();
 
+        SiteOptions::flushHomepageCache();
+
         return to_route('reviews.index')->with('success', $isNew ? 'تمت إضافة رأي العميل بنجاح.' : 'تم تحديث رأي العميل بنجاح.');
     }
 
     public function toggle(Testimonial $testimonial): RedirectResponse
     {
         $testimonial->update(['is_approved' => ! $testimonial->is_approved]);
+        SiteOptions::flushHomepageCache();
 
         return back()->with('success', $testimonial->is_approved ? 'تم اعتماد ونشر الرأي للعملاء.' : 'تم إخفاء الرأي من العرض العام.');
     }
@@ -94,6 +98,7 @@ class TestimonialController extends Controller
     public function destroy(Testimonial $testimonial): RedirectResponse
     {
         $testimonial->delete();
+        SiteOptions::flushHomepageCache();
 
         return to_route('reviews.index')->with('success', 'تم حذف رأي العميل نهائيًا.');
     }

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 class SiteOptions
@@ -84,19 +85,40 @@ class SiteOptions
 
     public static function read(): array
     {
-        $options = json_decode(DB::table('site_options')->where('id', 1)->value('settings') ?? '{}', true);
+        $load = static function (): array {
+            $options = json_decode(DB::table('site_options')->where('id', 1)->value('settings') ?? '{}', true);
 
-        return $options + self::DEFAULTS;
+            return $options + self::DEFAULTS;
+        };
+
+        if (app()->runningUnitTests()) {
+            return $load();
+        }
+
+        return Cache::store('file')->remember('site_options.v1', 600, $load);
+    }
+
+    public static function flushHomepageCache(): void
+    {
+        if (! app()->runningUnitTests()) {
+            Cache::store('file')->forget('visitor.home.v1');
+        }
     }
 
     public static function update(array $values): void
     {
         DB::transaction(function () use ($values): void {
             DB::table('site_options')->where('id', 1)->lockForUpdate()->first();
-            $data = $values + self::read();
+            $current = json_decode(DB::table('site_options')->where('id', 1)->value('settings') ?? '{}', true) + self::DEFAULTS;
+            $data = $values + $current;
             DB::table('site_options')->updateOrInsert(['id' => 1], ['settings' => json_encode($data, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE)]);
             request()->attributes->set('siteOptions', $data);
         });
+
+        if (! app()->runningUnitTests()) {
+            Cache::store('file')->forget('site_options.v1');
+            Cache::store('file')->forget('visitor.home.v1');
+        }
     }
 
     public static function whatsapp(array $site): ?string

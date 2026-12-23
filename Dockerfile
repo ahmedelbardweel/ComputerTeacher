@@ -42,7 +42,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
         opcache \
         pdo_mysql \
         zip \
-    && a2enmod rewrite headers \
+    && a2enmod rewrite headers deflate expires \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 

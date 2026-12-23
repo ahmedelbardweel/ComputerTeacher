@@ -6,6 +6,9 @@
     <title>{{ $title ?? 'إدارة محتوى المعلمين' }} | {{ $site['name'] }}</title>
     <meta name="description" content="منصة سعودية متكاملة لإدارة مقررات الحاسب، ملفات الدروس، وأدوات المعلم اليومية في مكان واحد.">
     <link rel="icon" type="image/png" href="{{ asset('favicon.png') }}">
+    @unless(isset($page))
+        <link rel="preload" as="image" href="{{ asset('images/saudi-hero-wide.webp') }}" type="image/webp" fetchpriority="high">
+    @endunless
     @fonts
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <x-brand :site="$site"/>
@@ -145,8 +148,12 @@
             {{-- Full-Bleed Widescreen Saudi Classroom Photography --}}
             <div class="pointer-events-none absolute inset-0">
                 <img
-                    src="{{ asset('images/saudi-hero-wide.jpg') }}"
+                    src="{{ asset('images/saudi-hero-wide.webp') }}"
                     alt="معلم حاسب سعودي في معمل تقنية رقمية حديث"
+                    width="1344"
+                    height="756"
+                    fetchpriority="high"
+                    decoding="async"
                     class="h-full w-full object-cover object-[24%_10%] brightness-[0.94] lg:object-[25%_center]"
                 >
                 {{-- Desktop: Silky Dark Charcoal-Green Directional Gradient ONLY behind Right Copy (0% over Teacher on Left) --}}
@@ -427,7 +434,7 @@
                             <article class="reveal flex flex-col overflow-hidden rounded-card border border-line bg-canvas transition-all duration-200 hover:-translate-y-0.5 hover:border-line-strong hover:shadow-xs">
                                 @if($post->cover_path)
                                     <a href="{{ route('visitor.news', $post) }}" class="block h-44 w-full overflow-hidden border-b border-line bg-surface">
-                                        <img src="{{ route('news.cover', $post) }}" alt="{{ $post->title }}" class="h-full w-full object-cover transition-transform duration-300 hover:scale-[1.03]">
+                                        <img src="{{ route('news.cover', $post) }}" alt="{{ $post->title }}" loading="lazy" decoding="async" class="h-full w-full object-cover transition-transform duration-300 hover:scale-[1.03]">
                                     </a>
                                 @else
                                     <a href="{{ route('visitor.news', $post) }}" class="flex h-28 w-full items-center justify-center border-b border-line bg-brand-saudi-soft/60 text-brand-saudi [&_svg]:size-8">

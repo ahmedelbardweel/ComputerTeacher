@@ -10,10 +10,7 @@ export default defineConfig({
             refresh: true,
             fonts: [
                 bunny('Changa', {
-                    weights: [200, 300, 400, 500, 600, 700, 800],
-                }),
-                bunny('Instrument Sans', {
-                    weights: [400, 500, 600, 700],
+                    weights: [400, 600, 700],
                 }),
             ],
         }),

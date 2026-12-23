@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\NewsCategory;
 use App\Models\NewsPost;
+use App\Services\SiteOptions;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -121,6 +122,8 @@ class NewsController extends Controller
             'published_at' => $publishedAt,
         ])->save();
 
+        SiteOptions::flushHomepageCache();
+
         return to_route('news.index')->with('success', $isNew ? 'تم نشر الخبر وحفظه بنجاح.' : 'تم تحديث بيانات الخبر بنجاح.');
     }
 
@@ -130,6 +133,7 @@ class NewsController extends Controller
             Storage::disk('local')->delete($post->cover_path);
         }
         $post->delete();
+        SiteOptions::flushHomepageCache();
 
         return to_route('news.index')->with('success', 'تم حذف الخبر نهائيًا.');
     }

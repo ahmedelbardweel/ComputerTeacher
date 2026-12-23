@@ -15,80 +15,90 @@ use App\Services\SubscriptionPricing;
 use App\Services\TeacherServices;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class VisitorController extends Controller
 {
-    public function home(Request $request, PaymentGateways $gateway, SubscriptionPricing $pricing, TeacherServices $services): View|RedirectResponse
+    public function home(Request $request): View|RedirectResponse
     {
         if ($request->user() && ! $request->routeIs('visitor.preview')) {
             return to_route($request->user()->can('admin') ? 'admin' : 'teacher');
         }
-        $site = SiteOptions::get();
-        $request->validate(['q' => 'nullable|string|max:100']);
-        $courses = Course::visibleToTeachers()->with('grade.stage')->when($request->filled('q'), fn ($q) => $q->where('courses.name', 'like', '%'.$request->input('q').'%'))
-            ->orderBy('courses.name')->paginate(6)->withQueryString()->fragment('courses');
-        $plans = Plan::with(['offerings.course.grade.stage', 'offerings.term.academicYear'])->where('is_active', true)->orderBy('amount')->get()->filter(fn (Plan $plan): bool => $plan->available());
-        $mode = $gateway->mode();
-        $quotes = $plans->mapWithKeys(fn (Plan $plan): array => [$plan->id => $pricing->quote($plan->amount, $plan->id, $mode)]);
-        $benefits = $plans->mapWithKeys(fn (Plan $plan): array => [$plan->id => $services->planBenefits($plan->id)]);
-        $features = [];
-        foreach ($benefits as $items) {
-            $features += $items;
-        }
-        $publicTools = $services->rules->where('enabled', true)->where('audience', 'everyone')->keys()->map(fn (string $code): string => TeacherServices::CATALOG[$code][0]);
-        $serviceCatalog = collect(TeacherServices::CATALOG)
-            ->filter(fn (array $meta, string $code): bool => (bool) ($services->rules->get($code)?->enabled ?? true))
-            ->map(fn (array $meta, string $code): array => [
-                'code' => $code,
-                'title' => $meta[0],
-                'icon' => $meta[1],
-                'description' => $meta[2],
-                'free' => ($services->rules->get($code)?->audience ?? 'everyone') === 'everyone',
-            ])
-            ->values();
-        $samples = CourseFile::visibleToTeachers()->where('is_free', true)->whereKey($site['samples'])->with('course')->get();
-        $installed = User::where('role', Role::Owner)->exists();
-        $testimonials = Testimonial::approved()
-            ->orderByDesc('is_featured')
-            ->orderBy('position')
-            ->orderByDesc('id')
-            ->limit(6)
-            ->get();
-        $reviewAverage = Testimonial::approved()->avg('rating');
-        $reviewCount = Testimonial::approved()->count();
-        $newsPosts = NewsPost::published()
-            ->with('category')
-            ->orderByDesc('is_pinned')
-            ->orderByDesc('published_at')
-            ->orderByDesc('id')
-            ->limit(3)
-            ->get();
-        $landingStats = [
-            'courses' => Course::visibleToTeachers()->count(),
-            'files' => CourseFile::visibleToTeachers()->count(),
-            'teachers' => User::where('role', Role::Teacher)->where('is_active', true)->count(),
-        ];
 
-        return view('visitors', compact(
-            'site',
-            'courses',
-            'plans',
-            'benefits',
-            'features',
-            'quotes',
-            'samples',
-            'installed',
-            'publicTools',
-            'serviceCatalog',
-            'testimonials',
-            'reviewAverage',
-            'reviewCount',
-            'newsPosts',
-            'landingStats',
-        ));
+        $site = SiteOptions::get();
+        $isPreview = $request->routeIs('visitor.preview');
+
+        $buildPayload = static function (): array {
+            $gateway = app(PaymentGateways::class);
+            $pricing = app(SubscriptionPricing::class);
+            $services = app(TeacherServices::class);
+
+            $plans = Plan::with(['offerings.course.grade.stage', 'offerings.term.academicYear'])
+                ->where('is_active', true)
+                ->orderBy('amount')
+                ->get()
+                ->filter(fn (Plan $plan): bool => $plan->available())
+                ->values();
+
+            $mode = $gateway->mode();
+            $quotes = $plans->mapWithKeys(fn (Plan $plan): array => [$plan->id => $pricing->quote($plan->amount, $plan->id, $mode)]);
+            $benefits = $plans->mapWithKeys(fn (Plan $plan): array => [$plan->id => $services->planBenefits($plan->id)]);
+
+            $serviceCatalog = collect(TeacherServices::CATALOG)
+                ->filter(fn (array $meta, string $code): bool => (bool) ($services->rules->get($code)?->enabled ?? true))
+                ->map(fn (array $meta, string $code): array => [
+                    'code' => $code,
+                    'title' => $meta[0],
+                    'icon' => $meta[1],
+                    'description' => $meta[2],
+                    'free' => ($services->rules->get($code)?->audience ?? 'everyone') === 'everyone',
+                ])
+                ->values();
+
+            $installed = User::where('role', Role::Owner)->exists();
+            $testimonials = Testimonial::approved()
+                ->orderByDesc('is_featured')
+                ->orderBy('position')
+                ->orderByDesc('id')
+                ->limit(6)
+                ->get();
+            $reviewMetrics = Testimonial::approved()
+                ->selectRaw('count(*) as total, avg(rating) as average')
+                ->first();
+            $newsPosts = NewsPost::published()
+                ->with('category')
+                ->orderByDesc('is_pinned')
+                ->orderByDesc('published_at')
+                ->orderByDesc('id')
+                ->limit(3)
+                ->get();
+            $landingStats = [
+                'courses' => Course::visibleToTeachers()->count(),
+                'files' => CourseFile::visibleToTeachers()->count(),
+            ];
+
+            return [
+                'plans' => $plans,
+                'benefits' => $benefits,
+                'quotes' => $quotes,
+                'installed' => $installed,
+                'serviceCatalog' => $serviceCatalog,
+                'testimonials' => $testimonials,
+                'reviewAverage' => $reviewMetrics?->average,
+                'reviewCount' => (int) ($reviewMetrics?->total ?? 0),
+                'newsPosts' => $newsPosts,
+                'landingStats' => $landingStats,
+            ];
+        };
+
+        $payload = (app()->runningUnitTests() || $isPreview)
+            ? $buildPayload()
+            : Cache::store('file')->remember('visitor.home.v1', 120, $buildPayload);
+
+        return view('visitors', ['site' => $site] + $payload);
     }
 
     public function news(NewsPost $post): View
