@@ -36,6 +36,17 @@ class AdminReports
         $plans = (clone $paid)->selectRaw('i.plan_name, COUNT(*) as payments, SUM(i.amount) as amount')
             ->groupBy('i.plan_name')->orderByDesc('amount')->orderBy('i.plan_name')->limit(5)->get();
 
+        $courses = (clone $paid)->join('invoice_offerings as io', 'io.invoice_id', '=', 'i.id')
+            ->join('course_offerings as co', 'co.id', '=', 'io.course_offering_id')->join('courses as c', 'c.id', '=', 'co.course_id')
+            ->selectRaw('c.id, c.name, COUNT(DISTINCT i.id) as purchases, COUNT(DISTINCT i.user_id) as teachers')
+            ->groupBy('c.id', 'c.name')->orderByDesc('purchases')->orderBy('c.name')->limit(10)->get();
+        $tax = 0;
+        foreach ((clone $paid)->select('i.pricing')->cursor() as $invoice) {
+            $tax += (int) (json_decode($invoice->pricing ?? '{}', true)['tax'] ?? 0);
+        }
+        $refunds = DB::table('invoices')->where('status', 'refunded')->where('mode', $mode)->where('currency', 'SAR')
+            ->where('paid_at', '>=', $from)->where('paid_at', '<', $until)->sum('amount');
+        $expenses = $mode === 'live' ? DB::table('operating_expenses')->whereBetween('spent_on', [$from, $to])->orderByDesc('spent_on')->get() : collect();
         $activity = DB::table('file_daily_stats')->whereBetween('activity_date', [$from, $to]);
         $rankings = [
             'previews' => $this->topFiles(clone $activity, 'previews'),
@@ -64,7 +75,9 @@ class AdminReports
         };
         $trend = $this->trend($series, $metric, $from, $to);
 
-        return compact('accounts', 'logins', 'subscriptions', 'gateways', 'plans', 'rankings', 'totals', 'trend');
+        $profit = $totals['revenue'] - $tax - $expenses->sum('amount');
+
+        return compact('tax', 'profit', 'expenses', 'refunds', 'courses', 'accounts', 'logins', 'subscriptions', 'gateways', 'plans', 'rankings', 'totals', 'trend');
     }
 
     private function subscriptionSnapshot(Builder $paid): object

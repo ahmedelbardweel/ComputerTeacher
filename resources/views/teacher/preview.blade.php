@@ -14,6 +14,8 @@
         <div class="bg-surface border border-line rounded-control overflow-hidden">
             @if($file->previewType()==='application/pdf')
                 <iframe class="w-full h-[72vh] min-h-80" title="{{ $file->name }}" src="{{ route('teacher.inline',[$file->course_id,$file]) }}"></iframe>
+            @elseif(str_starts_with((string) $file->previewType(), 'video/'))
+                <video class="block w-full max-h-[75vh] bg-black mx-auto" controls playsinline preload="metadata" src="{{ route('teacher.inline',[$file->course_id,$file]) }}"></video>
             @else
                 <img class="block max-w-full max-h-[78vh] object-contain mx-auto" src="{{ route('teacher.inline',[$file->course_id,$file]) }}" alt="{{ $file->name }}">
             @endif

@@ -13,7 +13,7 @@
             <div class="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                 @foreach($subscriptions as $subscription)
                     @php($used=$slots->where('subscription_id',$subscription->id)->count())
-                    <a href="{{ route('billing.show',$subscription->invoice) }}" class="ds-focus rounded-control border border-line p-4 hover:border-brand-saudi">
+                    <a href="{{ route('billing.show',$subscription->invoice) }}" class="ds-focus rounded-control border border-line p-4 hover:border-line-strong">
                         <strong class="block mb-2 text-sm break-words">{{ $subscription->invoice->plan_name }}</strong>
                         <x-ui.badge :variant="$used>=$subscription->device_limit?'warning':'mint'">{{ $used }} من {{ $subscription->device_limit }} أجهزة</x-ui.badge>
                         <span class="text-xs text-ink-secondary">حتى {{ $subscription->ends_on }}</span>

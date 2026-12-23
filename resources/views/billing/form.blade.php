@@ -107,7 +107,7 @@
                 @php($selected = (array)old('offerings',session()->hasOldInput()?[]:$plan->offerings->modelKeys()))
                 <div class="mt-3 max-h-72 overflow-y-auto grid sm:grid-cols-2 gap-2">
                     @forelse($offerings as $item)
-                        <label data-offering-item="{{ mb_strtolower($item->label()) }}" class="flex items-start gap-2.5 rounded-control border border-line p-2.5 text-xs cursor-pointer transition hover:border-brand-saudi has-checked:border-brand-saudi has-checked:bg-brand-saudi-soft">
+                        <label data-offering-item="{{ mb_strtolower($item->label()) }}" class="flex items-start gap-2.5 rounded-control border border-line p-2.5 text-xs cursor-pointer transition hover:border-line-strong has-checked:border-brand-saudi has-checked:bg-brand-saudi-soft">
                             <input class="mt-0.5 size-4 shrink-0 accent-brand-saudi" type="checkbox" name="offerings[]" value="{{ $item->id }}" @checked(in_array($item->id,$selected))>
                             <span class="min-w-0 flex-1 leading-5">
                                 <span class="block font-medium text-ink">{{ $item->label() }}</span>
@@ -132,7 +132,6 @@
 
         {{-- Live Plan Card Preview (Right/End Sticky Column) --}}
         <aside class="lg:col-span-4 lg:sticky lg:top-16 rounded-card border border-line bg-canvas overflow-hidden">
-            <div class="h-1 w-full bg-brand-saudi"></div>
             <div class="p-4 space-y-3">
                 <div class="flex items-center justify-between">
                     <span class="text-xs font-semibold text-ink-muted">معاينة بطاقة الباقة</span>

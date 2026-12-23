@@ -74,15 +74,33 @@ class PlatformAccessTest extends TestCase
         $this->assertGuest();
     }
 
-    public function test_admin_can_only_read_teacher_accounts(): void
+    public function test_admin_can_manage_teachers_but_cannot_touch_owner_or_other_admins(): void
     {
         $admin = User::factory()->create(['role' => Role::Admin]);
+        $otherAdmin = User::factory()->create(['role' => Role::Admin]);
         $teacher = User::factory()->create();
         $owner = User::factory()->create(['role' => Role::Owner]);
-        $this->actingAs($admin)->get('/admin/users')->assertSee($teacher->email)->assertDontSee($owner->email);
+
+        $this->actingAs($admin)->get('/admin/users')->assertSee($teacher->email)->assertDontSee($owner->email)->assertDontSee($otherAdmin->email);
         $this->get('/admin/users?q='.urlencode($owner->email))->assertDontSee($owner->name);
-        $this->post('/admin/users', [])->assertForbidden();
-        $this->put('/admin/users/'.$teacher->id, [])->assertForbidden();
+
+        // Admin can create a teacher, but cannot create an admin or owner
+        $data = ['name' => 'معلم مضاف', 'role' => 'teacher', 'is_active' => 1, 'email' => 'added@example.org', 'password' => 'test-password-123', 'password_confirmation' => 'test-password-123'];
+        $this->post('/admin/users', [...$data, 'role' => 'admin'])->assertSessionHasErrors('role');
+        $this->post('/admin/users', [...$data, 'role' => 'owner'])->assertSessionHasErrors('role');
+        $this->post('/admin/users', $data)->assertSessionHasNoErrors()->assertRedirect('/admin/users');
+        $created = User::whereEmail('added@example.org')->firstOrFail();
+
+        // Admin can edit & delete a teacher, but cannot edit or delete Owner or another Admin
+        $this->put('/admin/users/'.$created->id, ['name' => 'معلم معدّل', 'email' => $created->email, 'role' => 'teacher', 'is_active' => 1])->assertRedirect('/admin/users');
+        $this->assertSame('معلم معدّل', $created->refresh()->name);
+        $this->delete('/admin/users/'.$created->id)->assertRedirect('/admin/users');
+        $this->assertModelMissing($created);
+
+        $this->put('/admin/users/'.$owner->id, ['name' => 'x', 'email' => $owner->email, 'role' => 'teacher', 'is_active' => 1])->assertForbidden();
+        $this->delete('/admin/users/'.$owner->id)->assertForbidden();
+        $this->put('/admin/users/'.$otherAdmin->id, ['name' => 'x', 'email' => $otherAdmin->email, 'role' => 'teacher', 'is_active' => 1])->assertForbidden();
+        $this->delete('/admin/users/'.$otherAdmin->id)->assertForbidden();
         $this->get('/admin/activity')->assertForbidden();
     }
 

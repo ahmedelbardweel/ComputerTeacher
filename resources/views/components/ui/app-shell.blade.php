@@ -54,7 +54,7 @@
                     aria-expanded="true"
                     aria-controls="app-sidebar"
                     title="طي / توسيع القائمة"
-                    class="ds-focus hidden h-7 w-7 shrink-0 items-center justify-center rounded-[5px] border border-line bg-surface text-ink-secondary transition hover:border-brand-saudi hover:text-brand-saudi cursor-pointer group-data-[expanded=true]/sidebar:inline-flex"
+                    class="ds-focus hidden h-7 w-7 shrink-0 items-center justify-center rounded-[5px] border border-line bg-surface text-ink-secondary transition hover:border-line-strong hover:text-brand-saudi cursor-pointer group-data-[expanded=true]/sidebar:inline-flex"
                 >
                     <svg class="h-3.5 w-3.5 rtl:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="m15 18-6-6 6-6" />
@@ -70,7 +70,7 @@
                     aria-expanded="false"
                     aria-controls="app-sidebar"
                     title="توسيع القائمة"
-                    class="ds-focus inline-flex h-7 w-7 items-center justify-center rounded-[5px] border border-line bg-surface text-ink-secondary transition hover:border-brand-saudi hover:text-brand-saudi cursor-pointer"
+                    class="ds-focus inline-flex h-7 w-7 items-center justify-center rounded-[5px] border border-line bg-surface text-ink-secondary transition hover:border-line-strong hover:text-brand-saudi cursor-pointer"
                 >
                     <svg class="h-3.5 w-3.5 rtl:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                         <path d="m9 18 6-6-6-6" />
@@ -231,7 +231,7 @@
                         type="button"
                         data-dir-toggle
                         title="تبديل اتجاه الصفحة"
-                        class="ds-focus inline-flex h-8 items-center rounded-control border border-line bg-surface px-2.5 text-xs font-medium text-ink-secondary transition hover:border-brand-saudi hover:text-brand-saudi cursor-pointer"
+                        class="ds-focus inline-flex h-8 items-center rounded-control border border-line bg-surface px-2.5 text-xs font-medium text-ink-secondary transition hover:border-line-strong hover:text-brand-saudi cursor-pointer"
                     >
                         <span data-dir-label>{{ $dir === 'rtl' ? 'LTR' : 'RTL' }}</span>
                     </button>
@@ -240,7 +240,7 @@
                     <button
                         type="button"
                         aria-label="الإشعارات"
-                        class="ds-focus relative inline-flex h-8 w-8 items-center justify-center rounded-control border border-line bg-surface text-ink transition hover:border-brand-saudi hover:text-brand-saudi cursor-pointer"
+                        class="ds-focus relative inline-flex h-8 w-8 items-center justify-center rounded-control border border-line bg-surface text-ink transition hover:border-line-strong hover:text-brand-saudi cursor-pointer"
                     >
                         <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
                             <path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9" />

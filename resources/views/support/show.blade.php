@@ -34,7 +34,7 @@
                         </div>
                         <p dir="auto" class="whitespace-pre-wrap break-words leading-7 text-sm">{{ $message->body }}</p>
                         @foreach($attachments->get($message->id,[]) as $attachment)
-                            <a class="ds-focus mt-3 flex items-center flex-wrap gap-2 rounded-control border border-line bg-canvas hover:border-brand-saudi-border px-3 py-2" data-turbo="false" href="{{ route($base.'download',[$ticket->id,$attachment->id]) }}">
+                            <a class="ds-focus mt-3 flex items-center flex-wrap gap-2 rounded-control border border-line bg-canvas hover:border-line-strong px-3 py-2" data-turbo="false" href="{{ route($base.'download',[$ticket->id,$attachment->id]) }}">
                                 <span class="text-brand-saudi"><x-icon name="attachment"/></span>
                                 <bdi class="text-sm break-all flex-1 min-w-0">{{ $attachment->name }}</bdi>
                                 <bdi class="text-xs text-ink-secondary">{{ Illuminate\Support\Number::fileSize($attachment->size,1) }}</bdi>

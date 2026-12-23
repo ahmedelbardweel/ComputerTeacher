@@ -45,7 +45,7 @@ class AcademicStructureTest extends TestCase
     public function test_empty_sections_and_forms_are_available_to_owner(): void
     {
         $this->signIn(Role::Owner);
-        $this->get('/admin')->assertOk()->assertSee('الهيكل الدراسي');
+        $this->get('/admin')->assertOk()->assertSee('هيكلة الدراسة والمراحل التعليمية');
         $this->get(self::ROOT)->assertRedirect(self::ROOT.'/years');
         foreach (AcademicSection::cases() as $section) {
             $this->get(self::ROOT.'/'.$section->value)->assertOk()->assertSee($section->title());

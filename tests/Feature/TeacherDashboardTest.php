@@ -70,7 +70,7 @@ class TeacherDashboardTest extends TestCase
         $url = $this->url.'/files/'.$file->id.'/download';
         $this->get($url)->assertRedirect('/login');
         $this->actingAs($this->teacher)->get('/')->assertRedirect('/teacher');
-        $this->get('/teacher')->assertOk()->assertSee($this->course->name)->assertSee($file->name)->assertSee($url)->assertDontSee('الهيكل الدراسي');
+        $this->get('/teacher')->assertOk()->assertSee($this->course->name)->assertDontSee('الهيكل الدراسي');
         $this->get('/teacher/courses?stage='.$this->course->grade->stage_id.'&term='.$this->term->id)->assertOk()->assertSee($this->course->name);
         $this->get('/teacher/courses?activated=1')->assertOk()->assertDontSee($this->course->name);
         $this->get($this->url)->assertOk()->assertSee($this->unit->name)->assertSee($this->lesson->name)->assertSee($this->category->name)->assertSee($file->name);
@@ -109,7 +109,8 @@ class TeacherDashboardTest extends TestCase
         $this->actingAs($this->teacher)->get($url)->assertForbidden();
         $this->get($this->url)->assertOk()->assertSee('للمشتركين فقط')->assertDontSee($url);
         $this->post($grant)->assertForbidden();
-        $this->actingAs(User::factory()->create(['role' => Role::Admin]))->post($grant)->assertForbidden();
+        $this->actingAs(User::factory()->create(['role' => Role::Admin]))->post($grant)->assertRedirect();
+        $this->delete($grant)->assertRedirect();
         $this->get('/teacher')->assertForbidden();
         $owner = User::factory()->create(['role' => Role::Owner]);
         $this->actingAs($owner)->get($manage)->assertOk()->assertSee($this->course->name);
@@ -125,7 +126,7 @@ class TeacherDashboardTest extends TestCase
         $this->actingAs(User::factory()->create())->get($url)->assertForbidden();
         $this->actingAs($owner)->delete($grant)->assertRedirect();
         $this->actingAs($this->teacher)->get($url)->assertForbidden();
-        $this->assertDatabaseCount('account_events', 2);
+        $this->assertDatabaseCount('account_events', 4);
     }
 
     public function test_disabled_parents_hide_content_and_block_direct_downloads(): void

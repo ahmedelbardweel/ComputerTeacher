@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\TeacherDocumentRequest;
 use App\Services\DocumentCatalog;
 use App\Services\DocumentPdf;
+use App\Services\DocumentTemplates;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -18,6 +19,8 @@ use Throwable;
 
 class TeacherDocumentController extends Controller
 {
+    public function __construct(private DocumentTemplates $templates) {}
+
     public function home(Request $request): View
     {
         $id = $request->user()->id;
@@ -71,7 +74,9 @@ class TeacherDocumentController extends Controller
             $questions = $saved->union($questions);
         }
 
-        return view('tools.form', compact('kind', 'doc', 'values', 'fields', 'evidence', 'questions'));
+        $choices = $this->templates->choices($kind, $teacher, $doc);
+
+        return view('tools.form', compact('kind', 'doc', 'values', 'fields', 'evidence', 'questions', 'choices'));
     }
 
     public function save(TeacherDocumentRequest $request, string $kind, ?int $document = null): RedirectResponse
@@ -96,6 +101,10 @@ class TeacherDocumentController extends Controller
             $id = DB::transaction(function () use ($request, $kind, $document, $values, $data, &$new, &$removed): int {
                 $old = $document !== null ? $this->find($request, $kind, $document, true) : null;
                 $user = $request->user()->id;
+                $design = $this->templates->resolve($kind, $request->user(), $values['template'], $old);
+                if (in_array($kind, DocumentTemplates::KINDS, true)) {
+                    $data['design'] = $design;
+                }
                 if ($kind === 'exam') {
                     $bank = isset($request->attributes->get('teacherServices')['questions']) ? DB::table('teacher_questions')->where('user_id', $user)->whereIn('id', $values['questions'])->get()
                         ->mapWithKeys(function ($question): array {
@@ -111,7 +120,7 @@ class TeacherDocumentController extends Controller
                         $data['questions'][] = $allowed->get($id);
                     }
                 }
-                $row = ['title' => $values['title'], 'data' => json_encode($data, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE), 'template' => $values['template'], 'updated_at' => now()];
+                $row = ['title' => $values['title'], 'data' => json_encode($data, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE), 'template' => $design['layout'], 'updated_at' => now()];
                 if ($old) {
                     DB::table('teacher_documents')->where('id', $document)->update($row);
                     $id = $document;
@@ -165,8 +174,8 @@ class TeacherDocumentController extends Controller
         $fields = DocumentCatalog::fields($kind);
         $data = $doc->data;
         $values = $data['fields'];
-        $colors = ['classic' => '#23466a', 'modern' => '#006C35', 'simple' => '#25302e'];
-        $accent = $colors[$doc->template];
+        $data['design'] ??= DocumentTemplates::original($doc->template);
+        $accent = $data['design']['accent'];
         $payload = compact('doc', 'kind', 'fields', 'values', 'data', 'evidence', 'accent', 'answerKey');
         if ($request->routeIs('tools.pdf')) {
             $bytes = $pdf->render(view('tools.paper', $payload)->render());

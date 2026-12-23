@@ -51,6 +51,7 @@ $paths=[
 'arrow'=>'M20 12H4m7-7-7 7 7 7',
 'pause'=>'M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20M10 9v6m4-6v6',
 'edit'=>'M4 16 17 3l4 4-13 13-5 1zM14 6l4 4',
+'news'=>'M4 5h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5zM18 9h2a1 1 0 0 1 1 1v9a2 2 0 0 1-2 2h-1M8 9h6M8 13h6M8 17h4',
 ];
 @endphp
 <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="{{ $paths[$name] }}"/></svg>

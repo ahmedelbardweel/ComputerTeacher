@@ -28,7 +28,7 @@
                 @if($row->status==='pending' && auth()->user()->can('manage-billing'))
                     <form method="post" action="{{ route('refunds.review',$row->id) }}" class="flex flex-wrap items-end gap-3 mt-4">
                         @csrf @method('PUT')
-                        <div class="grow basis-48"><x-ui.input name="response" label="رسالة للمعلم" required maxlength="1000"/></div>
+                        <div class="grow basis-48"><x-ui.input name="response" label="رسالة للمعلم" placeholder="مثال: تمت الموافقة على الاسترداد وسيُعاد المبلغ خلال 3-5 أيام عمل." hint="رسالة توضيحية تصل للمعلم مع قرار الطلب." required maxlength="1000"/></div>
                         <x-ui.button type="submit" name="status" value="approved">قبول الطلب</x-ui.button>
                         <x-ui.button type="submit" name="status" value="rejected" variant="outline">رفض الطلب</x-ui.button>
                     </form>

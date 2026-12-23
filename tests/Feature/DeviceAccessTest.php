@@ -68,8 +68,9 @@ class DeviceAccessTest extends TestCase
         $this->delete('/account/devices/'.$this->device(User::factory()->create()))->assertNotFound();
         $this->get(route('users.devices', $this->teacher))->assertForbidden();
         $admin = User::factory()->create(['role' => Role::Admin]);
-        $this->actingAs($admin)->get(route('users.devices', $this->teacher))->assertForbidden();
         $owner = User::factory()->create(['role' => Role::Owner]);
+        $this->actingAs($admin)->get(route('users.devices', $this->teacher))->assertOk()->assertSee('محاولة فاشلة');
+        $this->actingAs($admin)->get(route('users.devices', $owner))->assertForbidden();
         $this->actingAs($owner)->get(route('users.devices', $this->teacher))->assertOk()->assertSee('محاولة فاشلة');
         $this->delete(route('users.devices.remove', [$this->teacher, $id]))->assertRedirect();
         $this->actingAs($this->teacher)->get('/teacher')->assertRedirect('/login');

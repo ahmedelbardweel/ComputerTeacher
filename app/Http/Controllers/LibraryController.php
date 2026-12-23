@@ -6,6 +6,7 @@ use App\Http\Requests\LibraryRequest;
 use App\LibrarySection;
 use App\Models\Course;
 use App\Models\CourseFile;
+use App\Services\LibraryResources;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\QueryException;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -38,6 +39,8 @@ class LibraryController extends Controller
         return [
             'course' => $course->loadMissing('grade.stage'),
             'section' => $section,
+            'groupNames' => $files ? $course->files()->whereNotNull('resource_group')->distinct()->orderBy('resource_group')->pluck('resource_group') : collect(),
+            'regionNames' => $files ? CourseFile::whereNotNull('region')->distinct()->orderBy('region')->pluck('region') : collect(),
             'categories' => $files ? $course->categories()->orderBy('position')->orderBy('id')->get() : collect(),
             'terms' => $files ? $course->terms()->with('academicYear')->orderByDesc('starts_on')->get() : collect(),
             'units' => ($files || $section === LibrarySection::Lessons)
@@ -55,6 +58,7 @@ class LibraryController extends Controller
             'lesson' => 'nullable|integer',
             'term' => 'nullable|integer',
             'status' => 'nullable|in:active,inactive',
+            'public' => 'nullable|boolean',
         ], ['integer' => 'اختر قيمة صحيحة من القائمة.']);
 
         $counts = [];
@@ -74,7 +78,7 @@ class LibraryController extends Controller
             $query->where(function ($q) use ($term, $section): void {
                 $q->where('name', 'like', $term);
                 if ($section === LibrarySection::Files) {
-                    $q->orWhere('original_name', 'like', $term);
+                    $q->orWhere('original_name', 'like', $term)->orWhere('resource_group', 'like', $term)->orWhere('region', 'like', $term);
                 }
             });
         }
@@ -85,6 +89,9 @@ class LibraryController extends Controller
             $query->where('course_unit_id', $request->integer('unit'));
         }
         if ($section === LibrarySection::Files) {
+            if ($request->boolean('public')) {
+                $query->publicLibrary();
+            }
             if ($request->filled('category')) {
                 $query->where('content_category_id', $request->integer('category'));
             }
@@ -103,6 +110,7 @@ class LibraryController extends Controller
         return view('library.index', [
             ...$this->options($course, $section),
             'counts' => $counts,
+            'presets' => LibraryResources::PRESETS,
             'items' => $query->orderBy('position')->orderBy('id')->paginate(12)->withQueryString(),
         ]);
     }
@@ -124,7 +132,8 @@ class LibraryController extends Controller
 
     public function save(LibraryRequest $request, Course $course, LibrarySection $section, ?int $record = null): RedirectResponse
     {
-        $data = $request->safe()->except(['uploads', 'location']);
+        $data = $request->safe()->except(['uploads', 'location', 'external_url']);
+        $link = $request->validated('external_url');
         $stored = [];
         $previous = null;
         try {
@@ -141,11 +150,21 @@ class LibraryController extends Controller
                     'size' => $upload->getSize(),
                 ];
             }
-            DB::transaction(function () use ($course, $section, $record, $data, $stored, &$previous): void {
+            DB::transaction(function () use ($course, $section, $record, $data, $stored, $link, &$previous): void {
                 $course->newQuery()->lockForUpdate()->findOrFail($course->id);
                 $records = $section->records($course);
                 $item = $record ? $records->lockForUpdate()->findOrFail($record) : $records->make();
+                if ($link) {
+                    $previous = $item->path;
+                    $item->fill($data)->forceFill(['external_url' => $link, 'path' => null, 'size' => 0,
+                        'original_name' => Str::limit(parse_url($link, PHP_URL_HOST), 250, '')])->save();
+
+                    return;
+                }
                 if (! $stored) {
+                    if ($item instanceof CourseFile && $item->external_url && array_key_exists('external_url', request()->all())) {
+                        throw ValidationException::withMessages(['external_url' => 'أدخل رابطًا أو ارفع ملفًا بديلًا.']);
+                    }
                     $item->fill($data)->save();
 
                     return;
@@ -156,7 +175,7 @@ class LibraryController extends Controller
                     $target->fill($data);
                     $target->name = $data['name'] ?? Str::limit(pathinfo($file['original_name'], PATHINFO_FILENAME) ?: $file['original_name'], 150, '');
                     $target->position = min(9999, $data['position'] + $index);
-                    $target->forceFill($file)->save();
+                    $target->forceFill($file + ['external_url' => null])->save();
                 }
             });
         } catch (Throwable $exception) {
@@ -175,7 +194,24 @@ class LibraryController extends Controller
         return to_route('library.index', [$course, $section])->with('success', $record ? 'تم حفظ التعديلات.' : ($stored ? 'تم رفع الملفات بنجاح.' : 'تمت الإضافة بنجاح.'));
     }
 
-    public function download(Course $course, int $record): StreamedResponse
+    public function presets(Request $request, Course $course): RedirectResponse
+    {
+        $data = $request->validate(['names' => 'required|array|list|min:1|max:60', 'names.*' => ['string', 'distinct', \Illuminate\Validation\Rule::in(LibraryResources::PRESETS)]]);
+        $added = DB::transaction(function () use ($course, $data): int {
+            Course::whereKey($course->id)->lockForUpdate()->firstOrFail();
+            $missing = array_diff($data['names'], $course->categories()->pluck('name')->all());
+            $position = (int) $course->categories()->max('position');
+            foreach ($missing as $name) {
+                $course->categories()->create(['name' => $name, 'position' => min(9999, ++$position), 'is_active' => true]);
+            }
+
+            return count($missing);
+        });
+
+        return back()->with('success', "أُضيفت {$added} من التصنيفات الجديدة. بقيت التصنيفات السابقة كما هي.");
+    }
+
+    public function download(Course $course, int $record): StreamedResponse|RedirectResponse
     {
         return $course->files()->findOrFail($record)->download();
     }
@@ -196,7 +232,7 @@ class LibraryController extends Controller
 
             return back()->withErrors(['record' => 'هذا العنصر مرتبط بدروس أو ملفات. انقلها أولًا أو غيّر حالته إلى غير نشط.']);
         }
-        if ($item instanceof CourseFile) {
+        if ($item instanceof CourseFile && $item->path) {
             Storage::disk('local')->delete($item->path);
         }
 

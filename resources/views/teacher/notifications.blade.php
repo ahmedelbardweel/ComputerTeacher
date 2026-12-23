@@ -1,7 +1,7 @@
 <x-platform title="الإشعارات">
     <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
         <nav aria-label="تصفية الإشعارات" class="flex flex-wrap gap-2">
-            @foreach([''=>'الكل','unread'=>'غير المقروءة','files'=>'الملفات','subscriptions'=>'الاشتراكات','support'=>'الدعم الفني'] as $filter=>$label)
+            @foreach([''=>'الكل','unread'=>'غير المقروءة','files'=>'الملفات','subscriptions'=>'الاشتراكات','notice'=>'الإدارة','support'=>'الدعم الفني'] as $filter=>$label)
                 <x-ui.button size="sm" :variant="request('filter','')===$filter?'saudi':'outline'" :href="route('teacher.notifications',array_filter(['filter'=>$filter]))">{{ $label }}</x-ui.button>
             @endforeach
         </nav>
@@ -21,7 +21,10 @@
                     </div>
                     <h2 class="font-medium text-sm break-words">{{ $notice->title }}</h2>
                     <p class="text-xs text-ink-secondary mt-1">
-                        @if($notice->ticket_id)
+                        @if($notice->kind==='notice')
+                            <span class="block text-sm text-ink whitespace-pre-line break-words leading-7 mb-1">{{ $notice->ticket_event }}</span>
+                            <bdi>{{ substr($notice->event_at,0,16) }}</bdi>
+                        @elseif($notice->ticket_id)
                             {{ App\Services\SupportTickets::EVENTS[$notice->ticket_event] }} · <bdi>#{{ $notice->ticket_id }}</bdi> · <bdi>{{ substr($notice->event_at,0,16) }}</bdi>
                         @elseif($notice->course_id)
                             {{ $notice->course_name }} · <bdi>{{ substr($notice->event_at,0,16) }}</bdi>
@@ -39,7 +42,7 @@
                     @endunless
                     @if($notice->ticket_id)
                         <x-ui.button variant="outline" size="sm" :href="route('teacher.support.show',['ticket'=>$notice->ticket_id,'message'=>$notice->item_id]).'#message-'.$notice->item_id">عرض التذكرة</x-ui.button>
-                    @else
+                    @elseif($notice->kind!=='notice')
                         <x-ui.button variant="outline" size="sm" :href="$notice->course_id?route('teacher.course',['course'=>$notice->course_id,'file'=>$notice->item_id]).'#file-'.$notice->item_id:route('billing.show',$notice->item_id)">
                             {{ $notice->course_id?'عرض الملف':'تفاصيل الاشتراك' }}
                         </x-ui.button>

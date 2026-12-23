@@ -12,7 +12,7 @@
     <main class="min-h-dvh flex items-center justify-center bg-surface px-4 py-6">
         <section class="w-full max-w-[470px] min-w-0 rounded-card border border-line bg-white px-6 py-8 sm:p-10">
             <div class="mx-auto max-w-md">
-                <div class="flex justify-center"><x-mark /></div>
+                <div class="flex justify-center"><a href="{{ route('home') }}"><x-mark /></a></div>
                 <h1 class="text-center text-3xl font-semibold mt-6 mb-2">{{ $heading }}</h1>
                 <p class="text-center text-ink-secondary mb-6">{{ $description }}</p>
                 <x-errors/>
@@ -25,7 +25,7 @@
                 <form method="post" action="{{ route($action) }}" class="grid gap-5">
                     @csrf
                     @if($mode === 'setup')
-                        <x-ui.input label="رمز الإعداد" type="text" name="current_password" dir="ltr" autocomplete="off" hint="أدخل رمز OWNER_SETUP_CODE (أو من storage/app/private/owner-code.txt)" required/>
+                        <x-ui.input label="رمز الإعداد" type="text" name="current_password" dir="ltr" autocomplete="off" placeholder="أدخل رمز الإعداد السري" hint="أدخل رمز OWNER_SETUP_CODE (أو من storage/app/private/owner-code.txt)" required/>
                     @endif
                     @if($mode === 'reset')
                         <input type="hidden" name="token" value="{{ $token }}">

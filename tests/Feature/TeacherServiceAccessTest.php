@@ -172,7 +172,7 @@ class TeacherServiceAccessTest extends TestCase
     {
         $this->teacher->offerings()->attach($this->plan->offerings->first());
         $this->actingAs($this->admin)->put(route('services.update', 'certificate'), ['audience' => 'plans', 'plans' => [$this->plan->id], 'revision' => 1])->assertSessionHasNoErrors();
-        $this->actingAs($this->teacher)->get(route('teacher.plans'))->assertOk()->assertSee('شهادات الشكر والتقدير')->assertSee('مراجعة الطلب');
+        $this->actingAs($this->teacher)->get(route('teacher.plans'))->assertOk()->assertSee('شهادات الشكر والتقدير')->assertSee('اشترك الآن');
         $this->get(route('tools.list', 'certificate'))->assertForbidden();
         $this->post(route('teacher.order', $this->plan), ['kind' => 'trial', 'revision' => $this->plan->refresh()->revision])->assertSessionHasNoErrors();
         $this->get(route('tools.list', 'certificate'))->assertOk();

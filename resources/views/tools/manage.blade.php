@@ -5,8 +5,11 @@
             <p class="mt-1 text-sm text-ink-secondary">تسري التغييرات فورًا على الاشتراكات الحالية والجديدة. الإيقاف يحفظ الإعدادات وأعمال المعلمين.</p>
         </div>
         <div class="flex gap-2 flex-wrap">
+            @can('manage-content')<x-ui.button variant="outline" :href="route('templates.index')">قوالب المستندات</x-ui.button>@endcan
+            @can('view-finance')
             <x-ui.button variant="outline" :href="route('plans.index')">الباقات</x-ui.button>
             <x-ui.button :href="route('billing.index')">تخصيص اشتراك <x-icon name="arrow"/></x-ui.button>
+            @endcan
         </div>
     </div>
     <section class="border border-line rounded-card bg-canvas divide-y divide-line px-4 sm:px-6">
@@ -69,5 +72,5 @@
             </article>
         @endforeach
     </section>
-    <p class="mt-4 text-sm text-ink-secondary leading-7">تشمل الاشتراكات النشطة التجارب المجانية. لتخصيص اشتراك فردي، افتح فاتورته من <a class="text-brand-saudi underline" href="{{ route('billing.index') }}">سجل الفواتير</a> واختر «تخصيص خدمات الاشتراك».</p>
+    <p class="mt-4 text-sm text-ink-secondary leading-7">تشمل الاشتراكات النشطة التجارب المجانية. @can('view-finance') لتخصيص اشتراك فردي، افتح فاتورته من <a class="text-brand-saudi underline" href="{{ route('billing.index') }}">سجل الفواتير</a> واختر «تخصيص خدمات الاشتراك». @endcan</p>
 </x-platform>

@@ -35,15 +35,39 @@
                     <label class="flex items-center gap-2 font-medium mb-3" for="uploads">
                         <x-icon name="upload"/> {{ $editing?'استبدال الملف (اختياري)':'اختر الملفات من جهازك' }}
                     </label>
-                    <input id="uploads" name="uploads[]" type="file" @if(!$editing) multiple required @endif
+                    <input id="uploads" name="uploads[]" type="file" @if(!$editing) multiple @endif
                            accept=".{{ str_replace(',',',.',App\Http\Requests\LibraryRequest::EXTENSIONS) }}"
                            class="ds-focus w-full text-sm file:bg-white file:text-brand-cobalt file:font-medium file:rounded-control file:py-2 file:px-4 file:me-3 file:cursor-pointer">
                     <p class="text-sm text-ink-secondary mt-3">
                         {{ $editing?'اترك الحقل فارغًا للاحتفاظ بالملف الحالي.':'حتى 10 ملفات في المرة الواحدة.' }}
                         الحد الأقصى 50 ميجابايت لكل ملف.
                     </p>
-                    <p class="text-sm text-ink-secondary">PDF وWord وPowerPoint وExcel وصور JPG وPNG وWebP.</p>
+                    <p class="text-xs text-ink-secondary">الصيغ المدعومة: PDF وWord وPowerPoint وExcel وصور JPG وPNG وWebP وفيديو MP4 وWebM وملفات ZIP.</p>
+                    <div class="mt-4 border-t border-line pt-4">
+                        <x-ui.input type="url" name="external_url" dir="ltr" label="أو رابط خارجي آمن" placeholder="https://…" maxlength="2000" :value="old('external_url',$item->external_url)" hint="اكتب عنوانًا للمورد مع الرابط. عند التعديل، يحل الرابط محل الملف السابق. امسح الرابط عند رفع بديل."/>
+                    </div>
                 </div>
+                <div>
+                    <x-ui.input name="resource_group" label="اسم المجموعة (اختياري)" :value="old('resource_group',$item->resource_group)" maxlength="150" list="group-names" placeholder="مثال، اختبار الوحدة الأولى" hint="استخدم الاسم نفسه لجمع الصيغ والأسئلة والإجابات داخل نفس القسم والدرس والفصل والمنطقة."/>
+                    <datalist id="group-names">@foreach($groupNames as $group)<option value="{{ $group }}"></option>@endforeach</datalist>
+                </div>
+                <label class="text-xs font-medium text-ink-secondary">نوع النسخة
+                    <select name="variant" class="ds-focus mt-1 block w-full h-9 border border-line bg-canvas rounded-control px-3 text-sm">
+                        @foreach(App\Models\CourseFile::VARIANTS as $key=>$text)
+                            <option value="{{ $key }}" @selected(old('variant',$item->variant)===$key)>{{ $text }}</option>
+                        @endforeach
+                    </select>
+                </label>
+                <div>
+                    <x-ui.input name="region" list="library-regions" label="المنطقة التعليمية (اختياري)" maxlength="100" :value="old('region',$item->region)" placeholder="كل المناطق" hint="اتركه فارغًا للنسخة العامة، أو اكتب المنطقة كما تظهر في حساب المعلم."/>
+                    <datalist id="library-regions">@foreach($regionNames as $region)<option value="{{ $region }}"></option>@endforeach</datalist>
+                </div>
+                <label class="flex items-start gap-2 p-3 rounded-control border border-line text-sm">
+                    <input type="checkbox" name="is_public" value="1" @checked(old('is_public',$item->is_public)) class="mt-1 accent-brand-saudi">
+                    <span>نشر في مكتبة الطلاب
+                        <small class="mt-1 block text-ink-secondary leading-5">يتاح للجميع دون حساب. اختر «مجاني» في الإتاحة. راجع كل نسخة، خصوصًا الإجابات.</small>
+                    </span>
+                </label>
             @endif
             <div class="sm:col-span-2">
                 <x-ui.input
@@ -144,7 +168,7 @@
                 <p class="mt-1 text-xs text-ink-muted">إيقاف الحالة يخفي العنصر عن المعلمين مؤقتًا دون حذفه.</p>
             </div>
             <div class="sm:col-span-2 flex gap-3 border-t border-line pt-5">
-                <x-ui.button type="submit" variant="cobalt">{{ $editing?'حفظ التعديلات':($files?'رفع الملفات':'حفظ') }}</x-ui.button>
+                <x-ui.button type="submit" variant="cobalt">{{ $editing?'حفظ التعديلات':($files?'حفظ الموارد':'حفظ') }}</x-ui.button>
                 <x-ui.button :href="$back" variant="neutral">إلغاء</x-ui.button>
             </div>
         </form>

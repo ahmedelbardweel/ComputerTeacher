@@ -6,6 +6,7 @@ use App\Http\Requests\UserRequest;
 use App\Models\User;
 use App\Role;
 use App\Services\DeviceManager;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -19,7 +20,7 @@ class UserController extends Controller
     {
         $request->validate(['q' => 'nullable|string|max:100', 'role' => ['nullable', Rule::enum(Role::class)], 'status' => 'nullable|in:active,inactive']);
         $query = User::query();
-        if (! $request->user()->can('manage-users')) {
+        if (! $request->user()->can('owner')) {
             $query->where('role', Role::Teacher);
         }
         if ($request->filled('q')) {
@@ -41,9 +42,9 @@ class UserController extends Controller
         return view('users.form', ['member' => new User]);
     }
 
-    public function edit(User $user): View
+    public function edit(Request $request, User $user): View
     {
-        abort_if($user->role === Role::Owner, 403);
+        abort_if($user->role === Role::Owner || ($request->user()->role !== Role::Owner && $user->role !== Role::Teacher), 403);
 
         return view('users.form', ['member' => $user]);
     }
@@ -56,6 +57,32 @@ class UserController extends Controller
     public function update(UserRequest $request, User $user): RedirectResponse
     {
         return $this->save($request, $user);
+    }
+
+    public function destroy(Request $request, User $user): RedirectResponse
+    {
+        abort_if(
+            $user->role === Role::Owner
+            || $user->is($request->user())
+            || ($request->user()->role !== Role::Owner && $user->role !== Role::Teacher),
+            403
+        );
+
+        try {
+            DB::transaction(function () use ($user): void {
+                app(DeviceManager::class)->revoke($user);
+                DB::table('account_events')->where('user_id', $user->id)->delete();
+                $user->delete();
+            });
+        } catch (QueryException $exception) {
+            if (! in_array($exception->errorInfo[1] ?? null, [1451, 19, 1811, 787], true)) {
+                throw $exception;
+            }
+
+            return back()->withErrors(['user' => 'تعذّر حذف الحساب لوجود فواتير أو تذاكر دعم مرتبطة به. يمكنك إيقاف الحساب بدلًا من حذفه.']);
+        }
+
+        return to_route('users.index')->with('success', 'تم حذف الحساب بنجاح.');
     }
 
     private function save(UserRequest $request, User $user): RedirectResponse

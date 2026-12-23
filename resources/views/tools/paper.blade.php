@@ -4,6 +4,7 @@
     <meta charset="utf-8">
     <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src data:">
     <title>{{ $doc->title }}</title>
+    @php($design=$data['design'])
     @include('tools.paper-style')
 </head>
 <body class="{{ $doc->template }}">
@@ -12,16 +13,17 @@
         <article class="cert">
             <div class="frame">
                 <strong>{{ $values['school'] }}</strong>
-                <svg aria-hidden="true" width="67" height="74" viewBox="0 0 80 90" fill="none" stroke="#ae8539" stroke-width="2">
+                <svg aria-hidden="true" width="67" height="74" viewBox="0 0 80 90" fill="none" stroke="var(--gold)" stroke-width="2">
                     <path d="M23 54L13 86l15-7 9 8 4-28M56 54l11 32-15-7-9 8-4-28"/>
-                    <circle cx="40" cy="33" r="30" fill="white"/><circle cx="40" cy="33" r="24" stroke="{{ $accent }}"/>
-                    <path d="M40 17l4.5 10.5 11.5 1-9 8 2.5 12L40 42l-10 6 3-12-9-7.5 11.5-1z" fill="#ae8539"/>
+                    <circle cx="40" cy="33" r="30" fill="white"/><circle cx="40" cy="33" r="24" stroke="var(--ink)"/>
+                    <path d="M40 17l4.5 10.5 11.5 1-9 8 2.5 12L40 42l-10 6 3-12-9-7.5 11.5-1z" fill="var(--gold)"/>
                 </svg>
                 <h1>{{ $doc->title }}</h1>
-                <span>تُمنح هذه الشهادة إلى</span>
+                <span data-heading data-default="تُمنح هذه الشهادة إلى">{{ $design['heading']??'تُمنح هذه الشهادة إلى' }}</span>
                 <div class="recipient">{{ $name }}</div>
                 <p>{{ $values['reason'] }}</p>
                 <div class="signature"><div>{{ $values['position'] }}<br><strong>{{ $values['signer'] }}</strong></div><bdi>{{ $values['date'] }}</bdi></div>
+                <footer>{{ $design['footer'] }}</footer>
             </div>
         </article>
     @endforeach
@@ -29,10 +31,12 @@
     <main class="sheet">
         <header>
             @if($kind==='cv')
+                <small data-heading>{{ $design['heading'] }}</small>
                 <h1>{{ $values['teacher'] }}</h1>
                 <p>{{ $values['job'] }}</p>
             @else
-                <small>{{ $answerKey?'نموذج الإجابة':App\Services\DocumentCatalog::TYPES[$kind][3] }}</small>
+                @php($defaultHeading=$answerKey?'نموذج الإجابة':App\Services\DocumentCatalog::TYPES[$kind][3])
+                <small data-heading data-default="{{ $defaultHeading }}">{{ $design['heading']??$defaultHeading }}</small>
                 <h1>{{ $doc->title }}</h1>
             @endif
         </header>
@@ -76,6 +80,7 @@
         @if($evidence->isNotEmpty())
             <section class="block"><h2>فهرس الشواهد</h2><ol>@foreach($evidence as $file)<li>{{ $file->name }}</li>@endforeach</ol></section>
         @endif
+        <footer>{{ $design['footer'] }}</footer>
     </main>
 @endif
 </body>

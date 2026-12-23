@@ -28,7 +28,7 @@
             <label class="text-xs text-ink-secondary font-medium">الدور
                 <select name="role" class="ds-focus mt-1 w-full block h-9 px-3 text-sm rounded-control border border-line bg-canvas focus:border-brand-saudi">
                     @foreach(App\Role::cases() as $role)
-                        @continue($role===App\Role::Owner)
+                        @continue($role === App\Role::Owner || ($role === App\Role::Admin && ! auth()->user()->can('owner')))
                         <option value="{{ $role->value }}" @selected(old('role',$member->role?->value??'teacher')===$role->value)>{{ $role->label() }}</option>
                     @endforeach
                 </select>

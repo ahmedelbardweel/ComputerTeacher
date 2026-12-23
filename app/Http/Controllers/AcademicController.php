@@ -33,7 +33,7 @@ class AcademicController extends Controller
             AcademicSection::Years => $query->withCount('terms'),
             AcademicSection::Terms, AcademicSection::Grades => $query->withCount('courses'),
             AcademicSection::Stages => $query->withCount('grades'),
-            AcademicSection::Courses => null,
+            AcademicSection::Courses => $query->withCount(['units', 'lessons', 'files']),
         };
         if ($request->filled('q')) {
             $query->where('name', 'like', '%'.$request->input('q').'%');

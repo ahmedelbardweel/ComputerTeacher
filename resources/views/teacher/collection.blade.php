@@ -14,6 +14,27 @@
             <x-ui.button type="submit">بحث</x-ui.button>
             @if(request()->filled('q'))<a class="text-sm text-brand-saudi shrink-0" href="{{ url()->current() }}">مسح</a>@endif
         </form>
+        @if($favorites && ($favoriteCategories ?? collect())->isNotEmpty())
+            <div class="border-b border-line py-4">
+                <h3 class="mb-2.5 text-xs font-bold text-ink-secondary">الأقسام المفضلة</h3>
+                <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                    @foreach($favoriteCategories as $favCategory)
+                        <div class="flex items-center gap-2 rounded-card border border-line bg-surface/60 px-3 py-2.5 transition hover:border-line-strong">
+                            <a href="{{ route('teacher.course', ['course' => $favCategory->course_id, 'category' => $favCategory->id]) }}" class="ds-focus min-w-0 flex-1 rounded-control">
+                                <span class="block truncate text-xs font-bold text-ink">{{ $favCategory->name }}</span>
+                                <span class="block truncate text-[11px] text-ink-muted">{{ $favCategory->course->name }} · {{ $favCategory->files_count }} ملف</span>
+                            </a>
+                            <form method="post" action="{{ route('teacher.favorite-category', $favCategory->id) }}" class="shrink-0">
+                                @csrf @method('DELETE')
+                                <button type="submit" title="إزالة القسم من المفضلة" aria-label="إزالة {{ $favCategory->name }} من المفضلة" class="ds-focus grid size-7 cursor-pointer place-items-center rounded-control text-amber-500 transition hover:bg-canvas [&_svg]:size-4 [&_svg]:fill-current">
+                                    <x-icon name="teacher.favorites"/>
+                                </button>
+                            </form>
+                        </div>
+                    @endforeach
+                </div>
+            </div>
+        @endif
         @if($files->count())
             @include('teacher.files',['recent'=>true])
         @else

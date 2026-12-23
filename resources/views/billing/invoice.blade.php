@@ -53,7 +53,7 @@
                     @endif
                 </div>
                 @if($invoice->status==='paid' && $subscription->ends_on>=today()->toDateString())
-                    @can('admin')
+                    @can('manage-services')
                         <x-ui.button class="print:hidden" variant="outline" :href="route('services.subscription',$subscription)"><x-icon name="toolbox"/> تخصيص خدمات الاشتراك</x-ui.button>
                     @endcan
                     @can('manage-billing')

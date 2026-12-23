@@ -1,14 +1,11 @@
-<div class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4">
+<div class="grid {{ $gridClass ?? 'grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4' }}">
     @forelse($courses as $course)
         @php
             $term = request()->integer('term');
             $grants = $access->get($course->id);
             $enabled = $grants && (!$term || $grants->contains($term));
         @endphp
-        <article class="flex flex-col overflow-hidden rounded-card border border-line bg-canvas transition hover:border-brand-saudi/70 min-w-0">
-            {{-- Top Accent Bar --}}
-            <div class="h-1 w-full {{ $enabled ? 'bg-brand-saudi' : 'bg-line-strong' }}"></div>
-
+        <article class="flex flex-col overflow-hidden rounded-card border border-line bg-canvas transition-all hover:border-line-strong min-w-0">
             <div class="flex flex-1 flex-col gap-3.5 p-4">
                 {{-- Top Row: Icon + Status Badges --}}
                 <div class="flex items-start justify-between gap-2">
@@ -17,10 +14,12 @@
                     </span>
                     <div class="flex flex-wrap items-center justify-end gap-1.5">
                         @if($enabled)
-                            <x-ui.badge variant="success">مفعّل</x-ui.badge>
+                            <x-ui.badge variant="saudi">مفعّل</x-ui.badge>
+                        @else
+                            <x-ui.badge variant="mint">معاينة متاحة</x-ui.badge>
                         @endif
                         @if($course->pinned)
-                            <x-ui.badge variant="mint"><x-icon name="pin"/> مثبّت</x-ui.badge>
+                            <x-ui.badge variant="neutral"><x-icon name="pin"/> مثبّت</x-ui.badge>
                         @endif
                     </div>
                 </div>
@@ -48,7 +47,7 @@
             </div>
         </article>
     @empty
-        <div class="col-span-full rounded-card bg-canvas border border-line p-10 text-center text-ink-secondary">
+        <div class="col-span-full rounded-card bg-surface border border-dashed border-line-strong p-8 text-center text-sm text-ink-secondary">
             {{ request()->anyFilled(['q','stage','term','activated'])?'لم نجد مقررًا يطابق خيارات البحث.':'ستظهر المقررات هنا عند إتاحتها من الإدارة.' }}
         </div>
     @endforelse

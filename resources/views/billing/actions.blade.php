@@ -22,7 +22,7 @@
                 <input type="hidden" name="kind" value="renewal">
                 <h2 class="ds-section-title">تجديد الاشتراك</h2>
                 <p class="text-xs leading-6 text-ink-secondary">تبدأ المدة الجديدة بعد انتهاء الحالية حسب الباقة المتاحة الآن وحتى نهاية الفصل. الإضافات مستقلة.</p>
-                <x-ui.input name="coupon" placeholder="كود الخصم (اختياري)" aria-label="كود الخصم" maxlength="40"/>
+                <x-ui.input name="coupon" placeholder="مثال: SCHOOL25 (اختياري)" hint="أدخل كود الخصم إن وجد قبل التجديد." aria-label="كود الخصم" maxlength="40"/>
                 <x-ui.button type="submit">مراجعة التجديد</x-ui.button>
             </form>
         @endif
@@ -58,7 +58,7 @@
         <summary class="cursor-pointer text-sm font-medium">طلب استرداد كامل المبلغ</summary>
         <form method="post" action="{{ route('teacher.refund',$invoice) }}" class="mt-3 space-y-3">
             @csrf
-            <textarea name="reason" required minlength="5" maxlength="1500" class="ds-focus border border-line w-full rounded-control p-3" placeholder="اشرح سبب الطلب" aria-label="سبب طلب الاسترداد"></textarea>
+            <textarea name="reason" required minlength="5" maxlength="1500" class="ds-focus border border-line w-full rounded-control p-3 text-sm placeholder:text-ink-muted" placeholder="اشرح سبب طلب الاسترداد بوضوح (مثال: الاشتراك بالخطأ في باقة أخرى)..." aria-label="سبب طلب الاسترداد"></textarea>
             <p class="text-xs text-ink-secondary">يُراجع الطلب من الإدارة. يبقى الاشتراك بحالته لحين تأكيد البوابة.</p>
             <x-ui.button type="submit" variant="outline">إرسال طلب الاسترداد</x-ui.button>
         </form>

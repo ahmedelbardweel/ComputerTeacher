@@ -33,7 +33,7 @@ class PlanController extends Controller
 
         return view('billing.plans', [
             'benefits' => $plans->mapWithKeys(fn (Plan $plan): array => [$plan->id => $services->planBenefits($plan->id)]),
-            'availableServices' => $teacher ? $services->allowed($request->user()) : [],
+            'availableServices' => $teacher ? $services->activeBenefits($request->user()) : [],
             'subscribedPlans' => $teacher ? Invoice::where('user_id', $request->user()->id)->where('mode', $request->user()->accessMode())->where('status', 'paid')->whereHas('subscription', fn ($subscription) => $subscription->where('ends_on', '>=', today()->toDateString()))->pluck('plan_id') : collect(),
             'quotes' => $quotes, 'usedTrials' => $usedTrials,
             'plans' => $plans, 'teacher' => $teacher, 'available' => $gateway->available($settings), 'mode' => $gateway->mode($settings),

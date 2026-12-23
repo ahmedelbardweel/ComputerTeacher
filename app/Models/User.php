@@ -92,6 +92,7 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         return [
             'role' => Role::class,
+            'staff_permissions' => 'array',
             'is_active' => 'boolean',
             'last_login_at' => 'datetime',
             'email_verified_at' => 'datetime',

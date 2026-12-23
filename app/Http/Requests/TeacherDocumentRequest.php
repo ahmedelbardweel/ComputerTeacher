@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Services\DocumentCatalog;
+use App\Services\DocumentTemplates;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -19,7 +20,7 @@ class TeacherDocumentRequest extends FormRequest
         $fields = DocumentCatalog::fields($kind);
         $rules = [
             'title' => ['required', 'string', 'max:'.($kind === 'certificate' ? 65 : 150)],
-            'template' => ['required', 'string', Rule::in(array_keys(DocumentCatalog::TEMPLATES))],
+            'template' => ['required', 'string', in_array($kind, DocumentTemplates::KINDS, true) ? 'max:32' : Rule::in(array_keys(DocumentCatalog::TEMPLATES))],
             'fields' => ['required', 'array:'.implode(',', array_keys($fields))],
         ];
         foreach ($fields as $key => $field) {

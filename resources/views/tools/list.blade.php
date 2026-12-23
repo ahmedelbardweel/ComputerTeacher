@@ -25,7 +25,7 @@
                     <span class="text-brand-saudi"><x-icon :name="$icon"/></span>
                     <div class="flex-1 basis-44 min-w-0">
                         <a class="font-medium break-words hover:underline" href="{{ route('tools.show',[$kind,$doc->id]) }}">{{ $doc->title }}</a>
-                        <p class="text-xs text-ink-secondary mt-1">آخر تعديل <bdi>{{ substr($doc->updated_at,0,16) }}</bdi> · {{ App\Services\DocumentCatalog::TEMPLATES[$doc->template] }}</p>
+                        <p class="text-xs text-ink-secondary mt-1">آخر تعديل <bdi>{{ substr($doc->updated_at,0,16) }}</bdi> · {{ json_decode($doc->data,true)['design']['name'] ?? App\Services\DocumentCatalog::TEMPLATES[$doc->template] }}</p>
                     </div>
                     <div class="flex flex-wrap gap-2">
                         <x-ui.button variant="outline" size="sm" :href="route('tools.show',[$kind,$doc->id])">{{ isset(request()->attributes->get('teacherServices')['print'])?'معاينة وطباعة':'معاينة' }}</x-ui.button>

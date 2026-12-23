@@ -24,6 +24,7 @@
                     @endphp
                     <x-ui.button size="sm" :variant="$from===$start && $to===today()->toDateString()?'mint':'outline'" :href="route('reports.index',['from'=>$start,'to'=>today()->toDateString(),'mode'=>$mode,'metric'=>$metric])">آخر {{ $days }} {{ $days===7?'أيام':'يومًا' }}</x-ui.button>
                 @endforeach
+                <x-ui.button size="sm" data-turbo="false" data-turbo-prefetch="false" :href="route('reports.excel',$filters)"><x-icon name="download"/> تصدير Excel</x-ui.button>
                 <x-ui.button size="sm" variant="outline" onclick="window.print()"><x-icon name="print"/> طباعة</x-ui.button>
             </div>
         </div>
@@ -114,6 +115,7 @@
             @include('reports.ranking',['files'=>$rankings['previews'],'title'=>'الملفات الأكثر مشاهدة','icon'=>'eye'])
             @include('reports.ranking',['files'=>$rankings['downloads'],'title'=>'الملفات الأكثر تحميلًا','icon'=>'download'])
         </div>
+        @include('reports.commercial')
         <p class="text-xs text-ink-secondary leading-6">تُحتسب كل معاينة من صفحة الملف وكل طلب تحميل مسموح به. تشمل الأرقام القديمة آخر مشاهدة محفوظة لكل معلم وملف، وعمليات التحميل المتبقية في السجلات السابقة.</p>
     </div>
 </x-platform>

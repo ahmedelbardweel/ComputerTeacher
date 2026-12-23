@@ -8,11 +8,14 @@ use App\Models\Invoice;
 use App\Models\Stage;
 use App\Models\Term;
 use App\Services\DeviceManager;
+use App\Services\LibraryResources;
 use App\Services\PaymentGateways;
 use App\Services\TeacherActivity;
+use App\Services\TeacherServices;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
@@ -33,22 +36,41 @@ class TeacherController extends Controller
             ]);
     }
 
-    public function dashboard(Request $request, PaymentGateways $gateways): View
+    public function dashboard(Request $request, PaymentGateways $gateways, TeacherServices $services): View
     {
-        $access = $request->user()->activeCourseAccess();
-        $courses = $this->catalog()->personalized($request->user())->latest('courses.id')->limit(3)->get();
-        $lastViewed = $this->activity->history($request->user())->first();
-        $files = CourseFile::forTeacher($request->user())
-            ->whereIn('course_id', Course::visibleToTeachers()->personalized($request->user())->reorder()->select('courses.id'))
-            ->latest('id')->limit(5)->get();
+        $user = $request->user();
+        $access = $user->activeCourseAccess();
+        $courses = $this->catalog()->personalized($user)->latest('courses.id')->limit(6)->get();
 
+        $allowed = $services->allowed($user);
+        $locked = $services->rules->where('enabled', true)->except(array_keys($allowed))->whereIn('audience', ['subscribers', 'plans']);
+        $docCounts = DB::table('teacher_documents')->where('user_id', $user->id)
+            ->selectRaw('kind, count(*) as total')->groupBy('kind')->pluck('total', 'kind');
+        $questionCount = DB::table('teacher_questions')->where('user_id', $user->id)->count();
+        $lessons = DB::table('license_lessons')->where('published', true);
+        $licenseTotal = $lessons->count();
+        $licenseDone = $lessons->join('license_progress as p', 'p.lesson_id', '=', 'license_lessons.id')
+            ->where('p.user_id', $user->id)->whereNotNull('completed_at')->count();
+        $lastViewed = $this->activity->history($user)->whereIn('v.course_id', $courses->modelKeys())->first();
         $courseCount = Course::visibleToTeachers()->count();
         $fileCount = CourseFile::visibleToTeachers()->count();
-
-        $pendingInvoice = Invoice::where('user_id', $request->user()->id)->where('mode', $gateways->mode())
+        $pendingInvoice = Invoice::where('user_id', $user->id)->where('mode', $gateways->mode())
             ->where('status', 'pending')->where(fn ($query) => $query->whereNotNull('provider_id')->orWhere('pay_before', '>', now()))->latest('id')->first();
 
-        return view('teacher.dashboard', compact('access', 'courses', 'files', 'courseCount', 'fileCount', 'pendingInvoice', 'lastViewed'));
+        return view('teacher.dashboard', compact(
+            'access',
+            'courses',
+            'courseCount',
+            'fileCount',
+            'allowed',
+            'locked',
+            'docCounts',
+            'questionCount',
+            'licenseTotal',
+            'licenseDone',
+            'lastViewed',
+            'pendingInvoice',
+        ));
     }
 
     public function courses(Request $request): View
@@ -76,9 +98,27 @@ class TeacherController extends Controller
             $catalog->whereKey($access->filter(fn ($terms) => ! $request->filled('term') || $terms->contains($request->integer('term')))->keys()->all());
         }
 
+        $stages = Stage::where('is_active', true)
+            ->withCount(['grades' => fn ($grades) => $grades->where('is_active', true)])
+            ->orderBy('name')
+            ->get();
+        $hiddenCourseIds = DB::table('teacher_course_preferences')
+            ->where('user_id', $request->user()->id)
+            ->where('hidden', true)
+            ->pluck('course_id');
+        $stageCourseCounts = Course::visibleToTeachers()
+            ->when($hiddenCourseIds->isNotEmpty(), fn ($q) => $q->whereNotIn('courses.id', $hiddenCourseIds))
+            ->join('grades as g', 'g.id', '=', 'courses.grade_id')
+            ->selectRaw('g.stage_id, count(courses.id) as total')
+            ->groupBy('g.stage_id')
+            ->pluck('total', 'g.stage_id');
+        $selectedStage = $request->filled('stage') ? $stages->firstWhere('id', $request->integer('stage')) : null;
+
         return view('teacher.courses', [
             'courses' => $catalog->orderBy('name')->orderBy('courses.id')->paginate(12)->withQueryString(),
-            'stages' => Stage::where('is_active', true)->orderBy('name')->get(),
+            'stages' => $stages,
+            'stageCourseCounts' => $stageCourseCounts,
+            'selectedStage' => $selectedStage,
             'terms' => Term::visibleToTeachers()->with('academicYear')->orderByDesc('starts_on')->get(),
             'access' => $access,
         ]);
@@ -92,6 +132,7 @@ class TeacherController extends Controller
             'lesson' => 'nullable|integer',
             'category' => 'nullable|integer',
             'file' => 'nullable|integer',
+            'region' => 'nullable|string|max:100',
             'q' => 'nullable|string|max:150',
             'available' => 'nullable|boolean',
         ], ['integer' => 'اختر قيمة صحيحة من القائمة.']);
@@ -99,11 +140,17 @@ class TeacherController extends Controller
         $units = $course->units()->where('is_active', true)
             ->with(['lessons' => fn ($lessons) => $lessons->where('is_active', true)->orderBy('position')->orderBy('id')])
             ->orderBy('position')->orderBy('id')->get();
-        $categories = $course->categories()->where('is_active', true)->orderBy('position')->orderBy('id')->get();
+        $regions = $course->files()->visibleToTeachers()->whereNotNull('region')->distinct()->orderBy('region')->pluck('region');
+        $defaultRegion = $regions->containsStrict($request->user()->region) ? $request->user()->region : null;
+        $region = $request->has('region') ? $request->input('region') : $defaultRegion;
+        $categories = $course->categories()->where('is_active', true)->orderedFor($request->user())
+            ->withCount(['files' => fn ($files) => $files->visibleToTeachers()->forRegion($region)])->get();
         $access = $request->user()->activeCourseAccess();
         $query = $course->files()->forTeacher($request->user());
         if ($request->filled('file')) {
             $query->whereKey($request->integer('file'));
+        } else {
+            $query->whereIn('content_category_id', $categories->modelKeys())->forRegion($region);
         }
         $unit = null;
         $lesson = null;
@@ -130,7 +177,7 @@ class TeacherController extends Controller
         }
         if ($request->filled('q')) {
             $search = '%'.$request->input('q').'%';
-            $query->where(fn ($files) => $files->where('name', 'like', $search)->orWhere('original_name', 'like', $search)
+            $query->where(fn ($files) => $files->where('name', 'like', $search)->orWhere('original_name', 'like', $search)->orWhere('resource_group', 'like', $search)
                 ->orWhereHas('lesson', fn ($lesson) => $lesson->where('name', 'like', $search)));
         }
         if ($request->boolean('available')) {
@@ -142,12 +189,18 @@ class TeacherController extends Controller
                 }
             });
         }
-        $files = $query->orderBy('position')->orderBy('id')->paginate(12)->withQueryString();
+        $cards = LibraryResources::cards($query);
+        $files = $cards->getCollection()->collapse();
+        $favoriteCategoryIds = DB::table('teacher_favorite_categories')
+            ->where('user_id', $request->user()->id)
+            ->whereIn('content_category_id', $categories->modelKeys())
+            ->pluck('content_category_id')
+            ->all();
         if (! $request->isMethod('HEAD')) {
             $this->activity->viewed($request->user(), $course->id, $unit?->id, $lesson?->id, term: $request->integer('term') ?: null);
         }
 
-        return view('teacher.course', compact('course', 'units', 'unit', 'lesson', 'categories', 'files', 'access'));
+        return view('teacher.course', compact('course', 'units', 'unit', 'lesson', 'categories', 'favoriteCategoryIds', 'files', 'cards', 'regions', 'region', 'access'));
     }
 
     private function accessibleFile(Request $request, int $course, int $file, bool $preview = false): CourseFile|RedirectResponse
@@ -155,7 +208,7 @@ class TeacherController extends Controller
         $resource = CourseFile::forTeacher($request->user())->where('course_id', $course)->findOrFail($file);
         abort_unless($resource->downloadableWith($request->user()->activeCourseAccess()), 403);
         $disk = Storage::disk('local');
-        abort_unless($disk->exists($resource->path), 404);
+        abort_unless($resource->external_url || ($resource->path && $disk->exists($resource->path)), 404);
         if ($preview) {
             abort_unless($resource->previewType() && $disk->mimeType($resource->path) === $resource->previewType(), 415);
         }
@@ -203,7 +256,7 @@ class TeacherController extends Controller
             'Content-Type' => $resource->previewType(), 'Content-Disposition' => 'inline', 'X-Content-Type-Options' => 'nosniff',
             'X-Frame-Options' => 'SAMEORIGIN', 'Content-Security-Policy' => "frame-ancestors 'self'; base-uri 'none'",
         ]);
-        $response->headers->set('Cache-Control','private, no-store');
+        $response->headers->set('Cache-Control', 'private, no-store');
 
         return $response;
     }

@@ -7,7 +7,7 @@
     $base = 'ds-focus inline-flex items-center justify-center rounded-control border px-3 py-1 text-xs font-medium whitespace-nowrap transition-all duration-150 cursor-pointer select-none';
     $state = $active
         ? 'bg-brand-saudi border-brand-saudi text-white'
-        : 'bg-canvas border-line text-ink hover:border-brand-saudi hover:text-brand-saudi hover:bg-brand-saudi-soft';
+        : 'bg-canvas border-line text-ink hover:border-line-strong hover:text-brand-saudi hover:bg-brand-saudi-soft';
 @endphp
 
 @if ($href)

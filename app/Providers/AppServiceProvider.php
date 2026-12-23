@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Models\Invoice;
+use App\Models\Term;
 use App\Models\User;
 use App\Role;
 use App\Services\BrevoMailer;
@@ -39,8 +40,31 @@ class AppServiceProvider extends ServiceProvider
         View::composer('components.platform', function (\Illuminate\View\View $view): void {
             $user = auth()->user();
             if ($user?->can('teacher')) {
-                $view->with('unreadNotices', app(TeacherNotifications::class)->unread($user));
-            } elseif ($user?->can('admin')) {
+                $onlyActivated = request()->routeIs('teacher.courses') && request()->boolean('activated');
+                $activatedIds = $onlyActivated ? $user->activeCourseAccess()->keys()->all() : null;
+
+                $sidebarTerms = Term::visibleToTeachers()
+                    ->with([
+                        'academicYear',
+                        'courses' => function ($query) use ($user, $onlyActivated, $activatedIds): void {
+                            $query->visibleToTeachers()
+                                ->personalized($user)
+                                ->when($onlyActivated, fn ($q) => $q->whereKey($activatedIds))
+                                ->orderBy('courses.name')
+                                ->orderBy('courses.id');
+                        },
+                    ])
+                    ->orderByDesc('starts_on')
+                    ->orderByDesc('id')
+                    ->get()
+                    ->filter(fn (Term $term) => $term->courses->isNotEmpty())
+                    ->values();
+
+                $view->with([
+                    'unreadNotices' => app(TeacherNotifications::class)->unread($user),
+                    'sidebarTerms' => $sidebarTerms,
+                ]);
+            } elseif ($user?->can('support')) {
                 $view->with('unreadNotices', app(SupportTickets::class)->unread($user)->distinct()->count('m.ticket_id'));
             }
         });
@@ -64,7 +88,8 @@ class AppServiceProvider extends ServiceProvider
         });
         Gate::define('view-invoice', fn (User $user, Invoice $invoice): bool => $user->can('view-finance') || ($user->can('teacher') && $invoice->user_id === $user->id));
         foreach (Role::ABILITIES as $ability) {
-            Gate::define($ability, fn (User $user): bool => $user->is_active && $user->role->allows($ability));
+            Gate::define($ability, fn (User $user): bool => $user->is_active && $user->role->allows($ability)
+                && ($user->role !== Role::Admin || ! isset(Role::CUSTOM[$ability]) || $user->staff_permissions === null || in_array($ability, $user->staff_permissions, true)));
         }
     }
 }

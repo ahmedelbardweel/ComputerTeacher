@@ -8,7 +8,9 @@ enum Role: string
     case Admin = 'admin';
     case Teacher = 'teacher';
 
-    public const ABILITIES = ['teacher', 'admin', 'view-users', 'manage-users', 'audit', 'manage-content', 'view-finance', 'manage-billing', 'manage-gateways', 'manage-messages'];
+    public const CUSTOM = ['view-users' => 'عرض حسابات المعلمين', 'manage-users' => 'إضافة وتعديل وحذف المعلمين وتفعيل مقرراتهم وأجهزتهم', 'manage-content' => 'إدارة المحتوى والدروس والقوالب', 'manage-services' => 'إدارة خدمات المعلم', 'manage-settings' => 'إدارة إعدادات المنصة والصفحة الرئيسية', 'view-finance' => 'المبيعات والباقات والفواتير والتقارير', 'support' => 'إدارة التذاكر ورسائل الزوار', 'announce' => 'إرسال إشعارات للمعلمين'];
+
+    public const ABILITIES = ['owner', 'support', 'announce', 'manage-services', 'manage-settings', 'teacher', 'admin', 'view-users', 'manage-users', 'audit', 'manage-content', 'view-finance', 'manage-billing', 'manage-gateways', 'manage-messages'];
 
     public function label(): string
     {
@@ -23,8 +25,8 @@ enum Role: string
     {
         return match ($ability) {
             'teacher' => $this === self::Teacher,
-            'admin','view-users','manage-content','view-finance' => in_array($this, [self::Owner, self::Admin], true),
-            'manage-users','manage-billing','manage-gateways','manage-messages','audit' => $this === self::Owner,
+            'admin','view-users','manage-users','manage-content','view-finance','support','announce','manage-services','manage-settings' => in_array($this, [self::Owner, self::Admin], true),
+            'owner','manage-billing','manage-gateways','manage-messages','audit' => $this === self::Owner,
             default => false,
         };
     }

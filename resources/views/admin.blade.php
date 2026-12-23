@@ -3,11 +3,11 @@
         <div class="min-w-0">
             <p class="text-xs font-medium text-white/80 mb-1">لوحة الإدارة</p>
             <h2 class="text-2xl sm:text-3xl font-bold leading-snug truncate">أهلًا، {{ Str::before(auth()->user()->name,' ') }}</h2>
-            <p class="mt-1 text-sm text-white/85">إليك ملخّص حسابات منصة معلم الحاسب اليوم.</p>
+            <p class="mt-1 text-sm text-white/85">إليك ملخّص حسابات المنصة اليوم.</p>
             <div class="mt-4 flex flex-wrap gap-2">
                 @can('manage-users')
                     <x-ui.button variant="white" :href="route('users.create')"><x-icon name="add"/> إضافة مستخدم</x-ui.button>
-                @else
+                @elsecan('manage-content')
                     <x-ui.button variant="white" :href="route('academics')">إدارة الهيكل الدراسي <x-icon name="arrow"/></x-ui.button>
                 @endcan
                 @can('view-finance')

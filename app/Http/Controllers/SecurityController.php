@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Subscription;
 use App\Models\User;
+use App\Role;
 use App\Services\DeviceManager;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -17,6 +18,9 @@ class SecurityController extends Controller
 
     public function index(Request $request, ?User $user = null): View
     {
+        if ($user && ! $user->is($request->user()) && $request->user()->role !== Role::Owner) {
+            abort_unless($user->role === Role::Teacher, 403);
+        }
         $member = $user ?? $request->user();
         $own = $member->is($request->user());
         $this->manager->expireInactive($member);
@@ -37,6 +41,9 @@ class SecurityController extends Controller
 
     public function removeFor(Request $request, User $user, int $device): RedirectResponse
     {
+        if (! $user->is($request->user()) && $request->user()->role !== Role::Owner) {
+            abort_unless($user->role === Role::Teacher, 403);
+        }
         abort_if($user->is($request->user()) && $this->manager->current($request) === $device, 403);
         abort_unless(DB::table('user_devices')->where('user_id', $user->id)->where('id', $device)->delete(), 404);
         DB::table('account_events')->insert(['actor_id' => $request->user()->id, 'user_id' => $user->id, 'action' => 'إنهاء جلسة جهاز']);

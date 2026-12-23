@@ -38,6 +38,22 @@ const initSidebar = () => {
             applySidebarState(document);
         });
     });
+
+    const groups = [...sidebar.querySelectorAll('[data-nav-group]')];
+    groups.forEach((group) => {
+        const toggle = group.querySelector('[data-nav-group-toggle]');
+        if (!toggle || toggle.dataset.bound === '1') return;
+        toggle.dataset.bound = '1';
+        toggle.addEventListener('click', () => {
+            const willOpen = group.dataset.open !== 'true';
+            groups.forEach((other) => {
+                const open = other === group ? willOpen : false;
+                other.dataset.open = open ? 'true' : 'false';
+                const btn = other.querySelector('[data-nav-group-toggle]');
+                if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+            });
+        });
+    });
 };
 
 const initConfirmDelete = () => {
@@ -225,12 +241,54 @@ const initConnectionTests = () => {
     });
 };
 
+document.addEventListener('change', (event) => {
+    const field = event.target;
+    if (field.matches('[data-all-presets]')) {
+        field.form.querySelectorAll('input[name="names[]"]').forEach((option) => { option.checked = field.checked; });
+    }
+    if (field.matches('[data-library-filters] select')) {
+        const names = ['stage', 'grade', 'course', 'category', 'region'];
+        if (['stage', 'grade', 'course'].includes(field.name)) {
+            names.slice(names.indexOf(field.name) + 1).forEach((name) => { field.form.elements[name].value = ''; });
+        }
+        field.form.requestSubmit();
+    }
+});
+
 const initCourseOrder = () => {
     document.querySelectorAll('[data-course-order]').forEach((list) => {
         if (list.dataset.bound === '1') return;
         list.dataset.bound = '1';
 
-        const status = list.closest('form').querySelector('[data-position-status]');
+        const form = list.closest('form');
+        const status = form.querySelector('[data-position-status]');
+        let pending = false;
+        let saving = false;
+        const saveOrder = async () => {
+            if (!list.hasAttribute('data-autosave')) return;
+            pending = true;
+            if (saving) return;
+            saving = true;
+            const buttons = form.closest('section').querySelectorAll('button[type="submit"]');
+            buttons.forEach((button) => { button.disabled = true; });
+            try {
+                while (pending) {
+                    pending = false;
+                    status.textContent = 'جارٍ الحفظ…';
+                    const response = await fetch(form.action, {
+                        method: 'POST', body: new FormData(form), headers: { Accept: 'application/json' },
+                    });
+                    if (!response.ok || !(await response.json()).saved) throw new Error();
+                }
+                status.textContent = 'تم حفظ ترتيب الأقسام';
+            } catch {
+                status.textContent = 'تعذر الحفظ التلقائي. جرّب زر حفظ والعودة.';
+            } finally {
+                saving = false;
+                buttons.forEach((button) => { button.disabled = false; });
+            }
+        };
+        list.addEventListener('change', saveOrder);
         let dragged;
 
         const update = (moved) => {
@@ -241,6 +299,7 @@ const initCourseOrder = () => {
             });
             if (moved) {
                 status.textContent = moved.querySelector('h2').textContent + ' في الموضع ' + (rows.indexOf(moved) + 1);
+                saveOrder();
             }
         };
         update();
@@ -358,3 +417,31 @@ document.addEventListener('click', (event) => {
     section.querySelector('[data-add-row]').disabled = list.children.length >= 100;
     if (control.hasAttribute('data-add-row')) list.lastElementChild.querySelector('input').focus();
 });
+
+const initDocumentTemplate = () => {
+    const form = document.querySelector('[data-template-form]');
+    const frame = document.querySelector('[data-template-preview]');
+    if (!form || !frame || form.dataset.previewReady) return;
+    form.dataset.previewReady = 'true';
+    const refresh = () => {
+        const paper = frame.contentDocument;
+        const heading = paper?.querySelector('[data-heading]');
+        if (!heading) return;
+        const field = name => form.elements.namedItem(name).value;
+        const accent = field('accent');
+        const style = paper.documentElement.style;
+        style.setProperty('--ink', accent);
+        style.setProperty('--gold', field('decoration'));
+        style.setProperty('--font', '"' + field('font') + '"');
+        paper.body.className = field('layout');
+        heading.textContent = field('heading').trim() || heading.dataset.default || '';
+        paper.querySelector('footer').textContent = field('footer').trim();
+        const [r, g, b] = accent.slice(1).match(/../g).map(hex => parseInt(hex, 16));
+        document.querySelector('[data-contrast-note]').hidden = (r * 299 + g * 587 + b * 114) < 145000;
+    };
+    frame.addEventListener('load', refresh);
+    form.addEventListener('input', refresh);
+    refresh();
+};
+
+document.addEventListener('turbo:load', initDocumentTemplate);

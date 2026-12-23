@@ -32,15 +32,43 @@ class TeacherLibraryController extends Controller
         return back()->with('success', 'حُفظ الملف في المفضلة.');
     }
 
+    public function favoriteCategory(Request $request, int $category): RedirectResponse
+    {
+        $key = ['user_id' => $request->user()->id, 'content_category_id' => $category];
+        if ($request->isMethod('delete')) {
+            DB::table('teacher_favorite_categories')->where($key)->delete();
+
+            return back()->with('success', 'أُزيل القسم من المفضلة.');
+        }
+        ContentCategory::where('is_active', true)
+            ->whereHas('course', fn ($course) => $course->visibleToTeachers())
+            ->findOrFail($category);
+        DB::table('teacher_favorite_categories')->insertOrIgnore($key + ['created_at' => now()]);
+
+        return back()->with('success', 'حُفظ القسم في المفضلة.');
+    }
+
     public function collection(Request $request): View
     {
         $request->validate(['q' => 'nullable|string|max:150']);
         $user = $request->user();
         $favorites = $request->routeIs('teacher.favorites');
         $query = CourseFile::forTeacher($user);
+        $favoriteCategories = collect();
         if ($favorites) {
             $query->whereIn('course_files.id', DB::table('teacher_favorites')->select('course_file_id')->where('user_id', $user->id))
                 ->orderByDesc('favorite_id');
+            $catQuery = ContentCategory::where('is_active', true)
+                ->whereHas('course', fn ($course) => $course->visibleToTeachers())
+                ->whereIn('id', DB::table('teacher_favorite_categories')->select('content_category_id')->where('user_id', $user->id))
+                ->with('course')
+                ->withCount(['files' => fn ($files) => $files->visibleToTeachers()]);
+            if ($request->filled('q')) {
+                $pattern = '%'.$request->input('q').'%';
+                $catQuery->where(fn ($q) => $q->where('name', 'like', $pattern)
+                    ->orWhereHas('course', fn ($course) => $course->where('name', 'like', $pattern)));
+            }
+            $favoriteCategories = $catQuery->orderBy('name')->get();
         } else {
             $query->join('teacher_downloads as d', 'd.course_file_id', '=', 'course_files.id')
                 ->where('d.user_id', $user->id)->addSelect('d.created_at as downloaded_at')->orderByDesc('d.id');
@@ -50,7 +78,10 @@ class TeacherLibraryController extends Controller
         }
 
         return view('teacher.collection', [
-            'favorites' => $favorites, 'files' => $query->paginate(15)->withQueryString(), 'access' => $user->activeCourseAccess(),
+            'favorites' => $favorites,
+            'favoriteCategories' => $favoriteCategories,
+            'files' => $query->paginate(15)->withQueryString(),
+            'access' => $user->activeCourseAccess(),
         ]);
     }
 

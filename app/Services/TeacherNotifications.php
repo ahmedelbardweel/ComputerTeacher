@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\DB;
 
 class TeacherNotifications
 {
-    public const LABELS = ['scheduled' => 'تجديد مجدول', 'support' => 'الدعم الفني', 'file' => 'ملف جديد', 'active' => 'اشتراك نشط', 'ending' => 'اشتراك قارب على الانتهاء', 'expired' => 'انتهى الاشتراك', 'suspended' => 'اشتراك موقوف'];
+    public const LABELS = ['notice' => 'إشعار الإدارة', 'scheduled' => 'تجديد مجدول', 'support' => 'الدعم الفني', 'file' => 'ملف جديد', 'active' => 'اشتراك نشط', 'ending' => 'اشتراك قارب على الانتهاء', 'expired' => 'انتهى الاشتراك', 'suspended' => 'اشتراك موقوف'];
 
     // Build the feed from visible resources, so withdrawn files disappear immediately.
     public function feed(User $teacher): Builder
@@ -29,7 +29,11 @@ class TeacherNotifications
             ->where('t.teacher_id', $teacher->id)->where('m.from_staff', true)
             ->selectRaw("'support' as kind, m.id as item_id, t.subject as title, NULL as course_id, m.created_at as event_at, NULL as ends_on, t.id as ticket_id, m.kind as ticket_event");
 
-        return DB::query()->fromSub($files->unionAll($bills)->unionAll($support), 'n')
+        $announcements = DB::table('announcements as a')->join('announcement_recipients as ar', 'ar.announcement_id', '=', 'a.id')
+            ->where('ar.user_id', $teacher->id)
+            ->selectRaw("'notice' as kind, a.id as item_id, a.title, NULL as course_id, a.created_at as event_at, NULL as ends_on, NULL as ticket_id, a.body as ticket_event");
+
+        return DB::query()->fromSub($files->unionAll($bills)->unionAll($support)->unionAll($announcements), 'n')
             ->leftJoin('teacher_notice_reads as r', fn ($join) => $join->on('r.kind', '=', 'n.kind')->on('r.item_id', '=', 'n.item_id')->where('r.user_id', $teacher->id))
             ->leftJoin('courses as c', 'c.id', '=', 'n.course_id')
             ->select('n.*', 'r.read_at', 'c.name as course_name');

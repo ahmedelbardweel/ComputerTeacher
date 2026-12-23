@@ -11,7 +11,7 @@
             @csrf
             @if($editing) @method('PUT') @endif
             <h2 class="ds-section-title">{{ $editing?'تعديل سؤال':'إضافة سؤال' }}</h2>
-            <x-ui.input label="المادة أو الموضوع" name="subject" required maxlength="100" :value="old('subject',$editing?->subject)"/>
+            <x-ui.input label="المادة أو الموضوع" name="subject" required maxlength="100" :value="old('subject',$editing?->subject)" placeholder="مثال: تقنية رقمية 1 — الوحدة الأولى" hint="لتصنيف السؤال والوصول إليه بسهولة عند إنشاء الاختبار."/>
             <div class="grid grid-cols-[2fr_1fr] gap-2">
                 <label class="text-xs text-ink-secondary">نوع السؤال
                     <select name="kind" class="ds-focus w-full mt-1 rounded-control bg-canvas h-9 border border-line px-2 text-sm">
@@ -20,17 +20,17 @@
                         @endforeach
                     </select>
                 </label>
-                <x-ui.input type="number" name="points" label="الدرجة" min="1" max="100" required :value="old('points',$editing?->points??1)"/>
+                <x-ui.input type="number" name="points" label="الدرجة" min="1" max="100" required :value="old('points',$editing?->points??1)" placeholder="1"/>
             </div>
             <label class="text-xs text-ink-secondary block">نص السؤال
-                <textarea name="prompt" required maxlength="1200" rows="3" class="ds-focus w-full mt-1 rounded-control border border-line text-sm p-2">{{ old('prompt',$editing?->prompt) }}</textarea>
+                <textarea name="prompt" required maxlength="1200" rows="3" placeholder="اكتب نص السؤال بوضوح كما سيظهر للطالب في ورقة الاختبار..." class="ds-focus w-full mt-1 rounded-control border border-line text-sm p-2 placeholder:text-ink-muted">{{ old('prompt',$editing?->prompt) }}</textarea>
             </label>
             <fieldset data-kind="choice" class="space-y-2">
                 <legend class="text-xs text-ink-secondary">اكتب خيارين إلى أربعة وحدّد الإجابة الصحيحة.</legend>
                 @foreach(['أ','ب','ج','د'] as $i=>$letter)
                     <div class="flex items-center gap-2">
                         <input name="correct" type="radio" class="accent-brand-saudi size-4 shrink-0" value="{{ $i }}" aria-label="الإجابة {{ $letter }}" @checked((string)old('correct',$editing?array_search($editing->answer,$editing->choices,true):'')===(string)$i)>
-                        <x-ui.input name="choices[]" maxlength="250" :placeholder="'الخيار '.$letter" :aria-label="'الخيار '.$letter" :value="old('choices.'.$i,$editing->choices[$i]??'')"/>
+                        <x-ui.input name="choices[]" maxlength="250" :placeholder="'اكتب نص الخيار '.$letter" :aria-label="'الخيار '.$letter" :value="old('choices.'.$i,$editing->choices[$i]??'')"/>
                     </div>
                 @endforeach
             </fieldset>
@@ -42,7 +42,7 @@
             </fieldset>
             <fieldset data-kind="written">
                 <label class="text-xs text-ink-secondary">الإجابة النموذجية
-                    <textarea name="answer" maxlength="2000" rows="3" class="ds-focus w-full mt-1 rounded-control border border-line text-sm p-2">{{ old('answer',$editing?->kind==='written'?$editing->answer:'') }}</textarea>
+                    <textarea name="answer" maxlength="2000" rows="3" placeholder="اكتب الإجابة النموذجية المختصرة لتظهر في نموذج الإجابة..." class="ds-focus w-full mt-1 rounded-control border border-line text-sm p-2 placeholder:text-ink-muted">{{ old('answer',$editing?->kind==='written'?$editing->answer:'') }}</textarea>
                 </label>
             </fieldset>
             <div class="flex flex-wrap gap-2">

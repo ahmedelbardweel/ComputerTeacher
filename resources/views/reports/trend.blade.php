@@ -8,7 +8,7 @@
         <a href="{{ route('reports.index',['metric'=>$key]+$filters) }}" @if($metric===$key) aria-current="true" @endif
             @class(['ds-focus p-4 rounded-card border transition-colors min-w-0','col-span-2 md:col-span-1'=>$loop->first,
                 'bg-brand-saudi-soft border-brand-saudi text-brand-saudi-deep'=>$metric===$key,
-                'bg-canvas border-line hover:border-brand-saudi-border'=>$metric!==$key])>
+                'bg-canvas border-line hover:border-line-strong'=>$metric!==$key])>
             <div class="flex items-center gap-2 justify-between text-xs font-medium">
                 {{ $label }} <span class="text-brand-saudi"><x-icon :name="$icon"/></span>
             </div>

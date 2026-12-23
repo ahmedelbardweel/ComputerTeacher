@@ -12,11 +12,12 @@ class TeacherNotificationController extends Controller
 {
     public function index(Request $request, TeacherNotifications $notifications): View
     {
-        $request->validate(['filter' => 'nullable|in:unread,subscriptions,files,support']);
+        $request->validate(['filter' => 'nullable|in:unread,subscriptions,files,support,notice']);
         $query = $notifications->feed($request->user());
         match ($request->input('filter')) {
             'unread' => $query->whereNull('r.read_at'),
             'subscriptions' => $query->whereNotNull('n.ends_on'),
+            'notice' => $query->where('n.kind', 'notice'),
             'support' => $query->where('n.kind', 'support'),
             'files' => $query->whereNotNull('n.course_id'),
             default => null,

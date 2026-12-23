@@ -5,6 +5,7 @@
             <p class="text-xs text-ink-secondary mt-1">{{ $staff?'تابع طلبات المعلمين وردودهم من مكان واحد.':'افتح تذكرة لطلب المساعدة وتابع ردود فريق الدعم هنا.' }}</p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
+            @if($staff)<x-ui.button variant="outline" size="sm" :href="route('inbox.index')">رسائل الزوار</x-ui.button>@endif
             @if($unreadCount)
                 <form action="{{ route($base.'read-all') }}" method="post">
                     @csrf @method('PUT')
@@ -18,7 +19,7 @@
         @foreach([''=>'كل التذاكر']+App\Services\SupportTickets::STATUSES as $key=>$label)
             <a href="{{ route($base.'index',array_filter(['status'=>$key])) }}"
                @class(['ds-focus rounded-card border p-4','bg-brand-saudi-soft border-brand-saudi text-brand-saudi-deep'=>request('status','')===$key && !request()->boolean('unread'),
-                'bg-canvas border-line hover:border-brand-saudi-border'=>request('status','')!==$key || request()->boolean('unread')])>
+                'bg-canvas border-line hover:border-line-strong'=>request('status','')!==$key || request()->boolean('unread')])>
                 <span class="text-xs font-medium">{{ $label }}</span>
                 <strong class="block text-xl mt-1">{{ number_format($key===''?$counts->sum():$counts->get($key,0)) }}</strong>
             </a>

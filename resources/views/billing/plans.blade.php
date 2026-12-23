@@ -13,7 +13,7 @@
             {{ $teacher ? 'دفعة واحدة دون تجديد تلقائي. يبدأ الوصول بعد تأكيد الدفع وينتهي في التاريخ الموضح.' : 'أدِر باقات الاشتراك للمعلمين، حدّد الأسعار وعدد الأجهزة والمقررات المشمولة لكل باقة.' }}
         </p>
         <div class="flex flex-wrap items-center gap-2">
-            @can('admin')<x-ui.button variant="outline" size="sm" :href="route('services.index')">إدارة خدمات المعلم</x-ui.button>@endcan
+            @can('manage-services')<x-ui.button variant="outline" size="sm" :href="route('services.index')">إدارة خدمات المعلم</x-ui.button>@endcan
             @can('manage-billing')<x-ui.button variant="outline" size="sm" :href="route('marketing.index')">العروض والكوبونات</x-ui.button>@endcan
             @unless($teacher)
                 <x-ui.button variant="outline" size="sm" :href="route('billing.index')">الاشتراكات والفواتير</x-ui.button>
@@ -65,9 +65,9 @@
             <div class="mb-4 flex flex-wrap items-center justify-between gap-2.5 rounded-card border border-line bg-canvas p-3">
                 <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="تصفية الباقات">
                     <button type="button" data-plan-filter="all" aria-pressed="true" class="ds-focus rounded-control border border-brand-saudi bg-brand-saudi px-3 py-1 text-xs font-medium text-white cursor-pointer transition">الكل ({{ $totalPlans }})</button>
-                    <button type="button" data-plan-filter="available" aria-pressed="false" class="ds-focus rounded-control border border-line bg-surface px-3 py-1 text-xs font-medium text-ink-secondary hover:border-brand-saudi hover:text-brand-saudi cursor-pointer transition">متاحة ({{ $availableCount }})</button>
-                    <button type="button" data-plan-filter="out" aria-pressed="false" class="ds-focus rounded-control border border-line bg-surface px-3 py-1 text-xs font-medium text-ink-secondary hover:border-brand-saudi hover:text-brand-saudi cursor-pointer transition">خارج الإتاحة ({{ $outOfWindowCount }})</button>
-                    <button type="button" data-plan-filter="draft" aria-pressed="false" class="ds-focus rounded-control border border-line bg-surface px-3 py-1 text-xs font-medium text-ink-secondary hover:border-brand-saudi hover:text-brand-saudi cursor-pointer transition">غير منشورة ({{ $draftCount }})</button>
+                    <button type="button" data-plan-filter="available" aria-pressed="false" class="ds-focus rounded-control border border-line bg-surface px-3 py-1 text-xs font-medium text-ink-secondary hover:border-line-strong hover:text-brand-saudi cursor-pointer transition">متاحة ({{ $availableCount }})</button>
+                    <button type="button" data-plan-filter="out" aria-pressed="false" class="ds-focus rounded-control border border-line bg-surface px-3 py-1 text-xs font-medium text-ink-secondary hover:border-line-strong hover:text-brand-saudi cursor-pointer transition">خارج الإتاحة ({{ $outOfWindowCount }})</button>
+                    <button type="button" data-plan-filter="draft" aria-pressed="false" class="ds-focus rounded-control border border-line bg-surface px-3 py-1 text-xs font-medium text-ink-secondary hover:border-line-strong hover:text-brand-saudi cursor-pointer transition">غير منشورة ({{ $draftCount }})</button>
                 </div>
                 <input type="search" data-plan-search placeholder="ابحث باسم الباقة أو المقرر..." aria-label="ابحث في الباقات" class="ds-focus h-8 w-full sm:w-64 rounded-control border border-line bg-surface px-3 text-xs text-ink placeholder:text-ink-muted focus:border-brand-saudi focus:bg-canvas">
             </div>
@@ -93,11 +93,8 @@
                 data-plan-card
                 data-state="{{ $planState }}"
                 data-search="{{ $searchText }}"
-                class="flex flex-col overflow-hidden rounded-card border border-line bg-canvas transition hover:border-brand-saudi/70 min-w-0"
+                class="flex flex-col overflow-hidden rounded-card border border-line bg-canvas transition-all hover:border-line-strong min-w-0"
             >
-                {{-- Status Top Accent Strip --}}
-                <div class="h-1 w-full {{ $topBarClass }}"></div>
-
                 <div class="flex flex-1 flex-col gap-3.5 p-4 sm:p-5">
                     {{-- Plan Header --}}
                     <div class="flex items-start justify-between gap-2">
@@ -108,9 +105,15 @@
                             @endunless
                         </div>
                         @unless($teacher)
-                            <x-ui.badge :variant="$isAvailable ? 'success' : ($plan->is_active ? 'warning' : 'neutral')" class="shrink-0">
+                            <x-ui.badge :variant="$isAvailable ? 'saudi' : 'warning'" class="shrink-0">
                                 {{ $isAvailable ? 'متاحة' : ($plan->is_active ? 'خارج فترة الإتاحة' : 'غير منشورة') }}
                             </x-ui.badge>
+                        @else
+                            @if($subscribedPlans->contains($plan->id) || $owned)
+                                <x-ui.badge variant="saudi" class="shrink-0">مفعّلة</x-ui.badge>
+                            @else
+                                <x-ui.badge variant="mint" class="shrink-0">متاحة</x-ui.badge>
+                            @endif
                         @endunless
                     </div>
 
@@ -122,16 +125,18 @@
                     <div class="rounded-control border border-line bg-surface p-3.5">
                         <div class="flex items-baseline justify-between gap-2">
                             <div>
-                                <strong class="text-2xl font-bold text-brand-saudi tabular-nums" dir="ltr">{{ $teacher?number_format($quotes[$plan->id]['total']/100,2):$plan->price() }}</strong>
+                                <strong class="text-2xl font-bold text-brand-saudi tabular-nums" dir="ltr">{{ $teacher ? number_format($quotes[$plan->id]['total'] / 100, 2) : $plan->price() }}</strong>
                                 <span class="text-xs font-semibold text-ink-secondary">ر.س</span>
                             </div>
                             <x-ui.badge variant="mint">دفعة واحدة</x-ui.badge>
                         </div>
 
                         @if($teacher && $quotes[$plan->id]['discount'])
-                            <p class="text-brand-saudi text-xs mt-2">{{ $quotes[$plan->id]['offer'] }} · خصم {{ number_format($quotes[$plan->id]['discount']/100,2) }} ر.س</p>
+                            <p class="text-brand-saudi text-xs mt-2">{{ $quotes[$plan->id]['offer'] }} · خصم {{ number_format($quotes[$plan->id]['discount'] / 100, 2) }} ر.س</p>
                         @endif
-                        @if($plan->trial_days)<p class="mt-1 text-xs text-ink-secondary">تجربة مجانية حتى {{ $plan->trial_days }} يومًا لمرة واحدة</p>@endif
+                        @if($plan->trial_days)
+                            <p class="mt-1 text-xs text-ink-secondary">تجربة مجانية حتى {{ $plan->trial_days }} يومًا لمرة واحدة</p>
+                        @endif
                         <div class="mt-2.5 grid grid-cols-2 gap-2 border-t border-line pt-2.5 text-xs">
                             <div class="flex items-center gap-1.5 text-ink-secondary">
                                 <span class="text-brand-saudi shrink-0"><x-icon name="activity"/></span>
@@ -188,7 +193,7 @@
                                 @csrf
                                 <input type="hidden" name="revision" value="{{ $plan->revision }}">
                                 <div class="mb-2"><x-ui.input name="coupon" maxlength="40" placeholder="كود الخصم (اختياري)" aria-label="كود الخصم" hint="يُطبق الخصم الأكبر دون جمع العروض."/></div>
-                                <x-ui.button variant="saudi" type="submit" full>مراجعة الطلب <x-icon name="arrow"/></x-ui.button>
+                                <x-ui.button variant="saudi" type="submit" full>اشترك الآن <x-icon name="arrow"/></x-ui.button>
                             </form>
                             @if($plan->trial_days && !$usedTrials->contains($plan->id))
                                 <form class="mt-2" method="post" action="{{ route('teacher.order',$plan) }}">

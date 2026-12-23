@@ -1,4 +1,25 @@
 <x-platform title="الأدوار والصلاحيات">
+    @can('owner')
+        <section class="bg-canvas border border-line rounded-card p-5 mb-5">
+            <h2 class="ds-section-title">تخصيص صلاحيات الأدمن</h2>
+            <p class="text-xs text-ink-secondary mt-1 mb-3">تبقى إدارة المالك والنسخ الاحتياطي والإعدادات الحساسة محصورة بالمالك.</p>
+            @forelse($admins as $admin)
+            <details class="py-3 border-t border-line">
+                <summary class="cursor-pointer text-sm">{{ $admin->name }} · <bdi>{{ $admin->email }}</bdi></summary>
+                <form data-turbo="false" method="post" action="{{ route('roles.save',$admin) }}" class="mt-4">
+                    @csrf @method('PUT')
+                    <div class="grid sm:grid-cols-2 gap-3 mb-4">
+                        @foreach(App\Role::CUSTOM as $ability=>$label)
+                            <label class="flex gap-2 text-sm"><input type="checkbox" name="permissions[]" value="{{ $ability }}" @checked(in_array($ability,$admin->staff_permissions??array_keys(App\Role::CUSTOM))) class="accent-brand-saudi">{{ $label }}</label>
+                        @endforeach
+                    </div>
+                    <x-ui.button type="submit">حفظ الصلاحيات</x-ui.button>
+                </form>
+            </details>
+            @empty<p>لا توجد حسابات أدمن.</p>@endforelse
+        </section>
+    @endcan
+    <h2 class="ds-section-title mb-3">الصلاحيات الافتراضية للأدوار</h2>
     <div class="grid md:grid-cols-2 xl:grid-cols-3 gap-5">
         @foreach(App\Role::cases() as $role)
             <section class="p-6 rounded-card bg-white">
@@ -26,8 +47,8 @@
                         <li>{{ $role === App\Role::Admin ? 'الدعم الفني وعرض حسابات المعلمين فقط' : 'عرض كل المستخدمين' }}</li>
                     @endif
                     @if($role->allows('manage-users'))
-                        <li>تفعيل المقررات للمعلمين حسب الفصل الدراسي</li>
-                        <li>إضافة الحسابات وتعديل الأدوار وإيقاف الحسابات باستثناء المالك</li>
+                        <li>تفعيل المقررات وإدارة الأجهزة للمعلمين حسب الفصل الدراسي</li>
+                        <li>{{ $role === App\Role::Owner ? 'إضافة الحسابات وتعديل الأدوار وإيقاف أو حذف الحسابات باستثناء المالك' : 'إضافة وتعديل وحذف حسابات المعلمين (مع حماية حساب المالك والأدمن)' }}</li>
                     @endif
                     @if($role->allows('audit'))
                         <li>مراجعة سجل التغييرات</li>

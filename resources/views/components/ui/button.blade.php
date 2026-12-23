@@ -18,7 +18,7 @@
         'lime'     => 'bg-canvas text-brand-saudi border border-white/80 hover:bg-brand-saudi-soft',
         'mint'     => 'bg-brand-saudi-soft text-brand-saudi border border-brand-saudi-border hover:bg-brand-saudi/15',
         'obsidian' => 'bg-brand-obsidian text-white border border-brand-obsidian hover:bg-brand-obsidian-hover',
-        'outline'  => 'bg-canvas text-ink border border-line-strong hover:bg-surface hover:border-brand-saudi',
+        'outline'  => 'bg-canvas text-ink border border-line hover:bg-surface hover:border-line-strong',
         'neutral'  => 'bg-surface text-ink border border-line hover:bg-surface-hover',
         'ghost'    => 'bg-transparent text-ink-secondary border border-transparent hover:bg-surface hover:text-ink',
     ];

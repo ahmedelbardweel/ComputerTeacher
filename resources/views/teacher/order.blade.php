@@ -11,7 +11,7 @@
             @csrf @method('PUT')
             <ol data-course-order class="space-y-2">
                 @forelse($courses as $course)
-                    <li draggable="true" class="flex flex-wrap gap-3 items-center border border-line rounded-control p-3 bg-canvas hover:border-brand-saudi-border data-[dragging=true]:bg-brand-saudi-soft">
+                    <li draggable="true" class="flex flex-wrap gap-3 items-center border border-line rounded-control p-3 bg-canvas hover:border-line-strong data-[dragging=true]:bg-brand-saudi-soft">
                         <input type="hidden" name="order[]" value="{{ $course->id }}">
                         <span class="text-ink-muted cursor-grab" aria-hidden="true"><x-icon name="move"/></span>
                         <div class="flex-1 min-w-0 basis-36">

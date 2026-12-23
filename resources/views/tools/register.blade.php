@@ -11,7 +11,7 @@
         @foreach($rows as $index=>$row)
             <div data-row class="py-3 grid grid-cols-2 lg:flex gap-2 items-end">
                 @foreach($columns as $key=>$label)
-                    <x-ui.input :name="'rows['.$index.']['.$key.']'" :label="$label" :value="$row[$key]??''" maxlength="160" :required="$key==='name'"/>
+                    <x-ui.input :name="'rows['.$index.']['.$key.']'" :label="$label" :value="$row[$key]??''" :placeholder="App\Services\DocumentCatalog::placeholder($key, $kind)" maxlength="160" :required="$key==='name'"/>
                 @endforeach
                 <x-ui.button size="sm" variant="ghost" class="text-danger mb-0.5" data-remove-row aria-label="حذف الصف"><x-icon name="trash"/></x-ui.button>
             </div>
