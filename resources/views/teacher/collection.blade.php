@@ -20,7 +20,7 @@
                 <div class="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
                     @foreach($favoriteCategories as $favCategory)
                         <div class="flex items-center gap-2 rounded-card border border-line bg-surface/60 px-3 py-2.5 transition hover:border-line-strong">
-                            <a href="{{ route('teacher.course', ['course' => $favCategory->course_id, 'category' => $favCategory->id]) }}" class="ds-focus min-w-0 flex-1 rounded-control">
+                            <a href="{{ route('teacher.course.category', ['course' => $favCategory->course_id, 'category' => $favCategory->id]) }}" class="ds-focus min-w-0 flex-1 rounded-control">
                                 <span class="block truncate text-xs font-bold text-ink">{{ $favCategory->name }}</span>
                                 <span class="block truncate text-[11px] text-ink-muted">{{ $favCategory->course->name }} · {{ $favCategory->files_count }} ملف</span>
                             </a>

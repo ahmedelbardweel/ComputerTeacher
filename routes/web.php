@@ -153,6 +153,7 @@ Route::middleware(EnsureActive::class)->group(function (): void {
             Route::get('/courses/{course}/categories/order', [CategoryOrderController::class, 'index'])->whereNumber('course')->name('teacher.categories.order');
             Route::put('/courses/{course}/categories/order', [CategoryOrderController::class, 'save'])->whereNumber('course')->name('teacher.categories.save');
             Route::delete('/courses/{course}/categories/order', [CategoryOrderController::class, 'reset'])->whereNumber('course')->name('teacher.categories.reset');
+            Route::get('/courses/{course}/categories/{category}', 'show')->whereNumber(['course', 'category'])->name('teacher.course.category');
             Route::get('/courses/{course}', 'show')->whereNumber('course')->name('teacher.course');
             Route::get('/courses/{course}/files/{file}/download', 'download')->whereNumber(['course', 'file'])->name('teacher.download');
             Route::get('/courses/{course}/files/{file}/preview', 'preview')->whereNumber(['course', 'file'])->name('teacher.preview');

@@ -27,7 +27,7 @@
 
         if ($user->can('teacher')) {
             $routeCourseParam = request()->route('course');
-            $activeCourseId = request()->routeIs('teacher.course', 'teacher.preview')
+            $activeCourseId = request()->routeIs('teacher.course', 'teacher.course.category', 'teacher.preview')
                 ? (int) ($routeCourseParam instanceof \App\Models\Course ? $routeCourseParam->id : $routeCourseParam)
                 : null;
             $activeTermId = request()->integer('term') ?: null;

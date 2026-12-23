@@ -124,7 +124,7 @@ class TeacherController extends Controller
         ]);
     }
 
-    public function show(Request $request, int $course): View
+    public function show(Request $request, int $course, ?int $category = null): View
     {
         $request->validate([
             'term' => 'nullable|integer',
@@ -136,6 +136,7 @@ class TeacherController extends Controller
             'q' => 'nullable|string|max:150',
             'available' => 'nullable|boolean',
         ], ['integer' => 'اختر قيمة صحيحة من القائمة.']);
+        $selectedCategoryId = $category ?? ($request->filled('category') ? $request->integer('category') : null);
         $course = $this->catalog()->findOrFail($course);
         $units = $course->units()->where('is_active', true)
             ->with(['lessons' => fn ($lessons) => $lessons->where('is_active', true)->orderBy('position')->orderBy('id')])
@@ -171,9 +172,9 @@ class TeacherController extends Controller
             $query->where(fn ($files) => $files->where('course_unit_id', $unit->id)
                 ->orWhereIn('lesson_id', $unit->lessons->modelKeys()));
         }
-        if ($request->filled('category')) {
-            abort_unless($categories->find($request->integer('category')), 404);
-            $query->where('content_category_id', $request->integer('category'));
+        if ($selectedCategoryId !== null) {
+            abort_unless($categories->find($selectedCategoryId), 404);
+            $query->where('content_category_id', $selectedCategoryId);
         }
         if ($request->filled('q')) {
             $search = '%'.$request->input('q').'%';
@@ -226,7 +227,7 @@ class TeacherController extends Controller
             $this->activity->viewed($request->user(), $course->id, $unit?->id, $lesson?->id, term: $request->integer('term') ?: null);
         }
 
-        return view('teacher.course', compact('course', 'units', 'unit', 'lesson', 'categories', 'favoriteCategoryIds', 'files', 'cards', 'regions', 'region', 'access'));
+        return view('teacher.course', compact('course', 'units', 'unit', 'lesson', 'categories', 'selectedCategoryId', 'favoriteCategoryIds', 'files', 'cards', 'regions', 'region', 'access'));
     }
 
     private function accessibleFile(Request $request, int $course, int $file, bool $preview = false): CourseFile|RedirectResponse
