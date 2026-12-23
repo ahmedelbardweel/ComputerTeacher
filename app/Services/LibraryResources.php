@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\CourseFile;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Collection;
 
@@ -21,7 +22,7 @@ class LibraryResources
     private const GROUP = ['course_id', 'content_category_id', 'course_unit_id', 'lesson_id', 'term_id', 'region', 'resource_group'];
 
     /** @return LengthAwarePaginator<int, Collection<int, CourseFile>> */
-    public static function cards(Builder $query): LengthAwarePaginator
+    public static function cards(Builder|Relation $query): LengthAwarePaginator
     {
         $rows = (clone $query)->toBase()->reorder()->select(self::GROUP)
             ->selectRaw('CASE WHEN resource_group IS NULL THEN id ELSE 0 END AS single_id, MIN(position) AS first_position, MIN(id) AS first_id')
@@ -34,7 +35,7 @@ class LibraryResources
 
         $files = $query->where(function ($filter) use ($cards): void {
             foreach ($cards as $card) {
-                $filter->orWhere($card->single_id ? ['id' => $card->single_id] : array_intersect_key((array) $card, array_flip(self::GROUP)));
+                $filter->orWhere($card->single_id ? ['id' => (int) $card->single_id] : array_intersect_key((array) $card, array_flip(self::GROUP)));
             }
         })->orderBy('position')->orderBy('id')->get();
 
@@ -44,7 +45,19 @@ class LibraryResources
                     return $file->id === (int) $card->single_id;
                 }
                 foreach (self::GROUP as $column) {
-                    if ($file->$column !== $card->$column && ! ($column === 'resource_group' && mb_strtolower($file->$column) === mb_strtolower($card->$column))) {
+                    $fileVal = $file->$column;
+                    $cardVal = $card->$column;
+                    if ($fileVal === null && $cardVal === null) {
+                        continue;
+                    }
+                    if ($fileVal === null || $cardVal === null) {
+                        return false;
+                    }
+                    if ($column === 'resource_group') {
+                        if (mb_strtolower((string) $fileVal) !== mb_strtolower((string) $cardVal)) {
+                            return false;
+                        }
+                    } elseif ((string) $fileVal !== (string) $cardVal) {
                         return false;
                     }
                 }

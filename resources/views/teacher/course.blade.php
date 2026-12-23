@@ -197,12 +197,12 @@
             </form>
 
             @forelse($cards as $versions)
-                @if($versions->first()->resource_group)
+                @if($versions->first()?->resource_group)
                     <section class="mt-3 rounded-card border border-line px-4">
                         <h3 class="border-b border-line py-3 text-sm font-bold text-brand-saudi break-words">{{ $versions->first()->resource_group }}</h3>
                         @include('teacher.files', ['recent'=>false, 'files'=>$versions])
                     </section>
-                @else
+                @elseif($versions->isNotEmpty())
                     <div class="border-b border-line">@include('teacher.files', ['recent'=>false, 'files'=>$versions])</div>
                 @endif
             @empty
