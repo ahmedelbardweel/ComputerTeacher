@@ -49,6 +49,7 @@ Route::post('/payments/{gateway}/callback/{invoice:number}', [PaymentController:
     ->middleware('throttle:60,1,billing.callback')->name('billing.callback');
 Route::middleware(EnsureActive::class)->group(function (): void {
     Route::get('/', [VisitorController::class, 'home'])->name('home');
+    Route::get('/sitemap.xml', [VisitorController::class, 'sitemap'])->name('sitemap');
     Route::get('/site-logo', [PlatformController::class, 'logo'])->name('site.logo');
     Route::get('/library', [PublicLibraryController::class, 'index'])->name('public.library');
     Route::get('/library/{file}/download', [PublicLibraryController::class, 'download'])->whereNumber('file')->middleware('throttle:30,1,library.public')->name('public.download');

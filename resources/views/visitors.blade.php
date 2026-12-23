@@ -1,18 +1,3 @@
-<!doctype html>
-<html lang="ar" dir="rtl">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ $title ?? 'إدارة محتوى المعلمين' }} | {{ $site['name'] }}</title>
-    <meta name="description" content="منصة سعودية متكاملة لإدارة مقررات الحاسب، ملفات الدروس، وأدوات المعلم اليومية في مكان واحد.">
-    <link rel="icon" type="image/png" href="{{ asset('favicon.png') }}">
-    @unless(isset($page))
-        <link rel="preload" as="image" href="{{ asset('images/saudi-hero-wide.webp') }}" type="image/webp" fetchpriority="high">
-    @endunless
-    @fonts
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
-    <x-brand :site="$site"/>
-</head>
 @php
     $home = request()->routeIs('visitor.preview') ? route('visitor.preview') : route('home');
     $whatsapp = App\Services\SiteOptions::whatsapp($site);
@@ -28,8 +13,66 @@
         'faq' => ! empty($landing['show_faq']) ? $landing['faq_title'] : null,
         'contact' => ! empty($landing['show_contact']) ? $landing['contact_title'] : null,
     ]);
+    $metaTitle = ($title ?? $landing['hero_title']).' | '.$site['name'];
+    $metaDesc = isset($post)
+        ? ($post->excerpt ?: Str::limit(strip_tags($post->body), 160))
+        : Str::limit($landing['hero_subtitle'], 160);
+    $canonicalUrl = url()->current();
+    $ogImage = isset($post) && $post->cover_path
+        ? route('news.cover', $post->id)
+        : asset('images/saudi-hero-wide.webp');
+    $orgSchema = [
+        '@context' => 'https://schema.org',
+        '@type' => 'EducationalOrganization',
+        'name' => $site['name'],
+        'url' => route('home'),
+        'logo' => $site['logo'] ? route('site.logo') : asset('images/logo.png'),
+        'description' => $metaDesc,
+    ];
+    $faqSchema = (! isset($page) && ! empty($landing['show_faq']) && ! empty($landing['faq_items'])) ? [
+        '@context' => 'https://schema.org',
+        '@type' => 'FAQPage',
+        'mainEntity' => array_map(fn (array $item): array => [
+            '@type' => 'Question',
+            'name' => $item['q'] ?? '',
+            'acceptedAnswer' => ['@type' => 'Answer', 'text' => $item['a'] ?? ''],
+        ], $landing['faq_items']),
+    ] : null;
 @endphp
-<body class="bg-canvas text-ink min-h-dvh">
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ $metaTitle }}</title>
+    <meta name="description" content="{{ $metaDesc }}">
+    <meta name="robots" content="{{ request()->routeIs('visitor.preview') ? 'noindex, nofollow' : 'index, follow' }}">
+    <meta name="theme-color" content="{{ $site['accent'] }}">
+    <link rel="canonical" href="{{ $canonicalUrl }}">
+    <meta property="og:locale" content="ar_SA">
+    <meta property="og:type" content="{{ isset($post) ? 'article' : 'website' }}">
+    <meta property="og:site_name" content="{{ $site['name'] }}">
+    <meta property="og:title" content="{{ $metaTitle }}">
+    <meta property="og:description" content="{{ $metaDesc }}">
+    <meta property="og:url" content="{{ $canonicalUrl }}">
+    <meta property="og:image" content="{{ $ogImage }}">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="{{ $metaTitle }}">
+    <meta name="twitter:description" content="{{ $metaDesc }}">
+    <meta name="twitter:image" content="{{ $ogImage }}">
+    <link rel="icon" type="image/png" href="{{ asset('favicon.png') }}">
+    @unless(isset($page))
+        <link rel="preload" as="image" href="{{ asset('images/saudi-hero-wide.webp') }}" type="image/webp" fetchpriority="high">
+    @endunless
+    <script type="application/ld+json">{!! json_encode($orgSchema, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}</script>
+    @if($faqSchema)
+        <script type="application/ld+json">{!! json_encode($faqSchema, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}</script>
+    @endif
+    @fonts
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+    <x-brand :site="$site"/>
+</head>
+<body id="top" class="bg-canvas text-ink min-h-dvh">
 <x-site-notice :site="$site"/>
 
 {{-- Full-Width Dark-Gradient-Fade Navbar over Full-Screen Hero (No Blur) --}}
@@ -759,7 +802,7 @@
             <p>© {{ now()->year }} {{ $site['name'] }}. جميع الحقوق محفوظة.</p>
             <div class="flex items-center gap-4">
                 <span>{{ $landing['footer_tagline'] }}</span>
-                <a href="#" class="ds-focus inline-flex items-center gap-1 rounded-control bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-white/85 transition-colors hover:bg-white/20 hover:text-white">
+                <a href="#top" aria-label="العودة إلى أعلى الصفحة" class="ds-focus inline-flex items-center gap-1 rounded-control bg-white/10 px-2.5 py-1 text-[11px] font-semibold text-white/85 transition-colors hover:bg-white/20 hover:text-white">
                     للأعلى ↑
                 </a>
             </div>

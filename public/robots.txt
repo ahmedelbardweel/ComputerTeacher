@@ -1,2 +1,7 @@
 User-agent: *
-Disallow:
+Allow: /
+Disallow: /admin
+Disallow: /teacher
+Disallow: /account
+
+Sitemap: https://computerteacher.onrender.com/sitemap.xml

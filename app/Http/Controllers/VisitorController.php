@@ -15,6 +15,7 @@ use App\Services\SubscriptionPricing;
 use App\Services\TeacherServices;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
@@ -177,5 +178,41 @@ class VisitorController extends Controller
         DB::table('visitor_messages')->insert($data + ['created_at' => now()]);
 
         return redirect()->to(route('home').'#contact')->with('success','وصلت رسالتك إلى فريق الدعم.');
+    }
+
+    public function sitemap(): Response
+    {
+        $urls = [
+            ['loc' => route('home'), 'priority' => '1.0'],
+            ['loc' => route('visitor.worksheet'), 'priority' => '0.6'],
+        ];
+
+        $site = SiteOptions::get();
+        foreach (array_keys(SiteOptions::POLICIES) as $policy) {
+            if (isset($site['published'][$policy])) {
+                $urls[] = ['loc' => route('visitor.policy', $policy), 'priority' => '0.4'];
+            }
+        }
+
+        foreach (NewsPost::published()->orderByDesc('published_at')->limit(50)->get(['id', 'updated_at']) as $post) {
+            $urls[] = [
+                'loc' => route('visitor.news', $post->id),
+                'lastmod' => $post->updated_at?->toAtomString(),
+                'priority' => '0.7',
+            ];
+        }
+
+        $xml = '<?xml version="1.0" encoding="UTF-8"?>'."\n";
+        $xml .= '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'."\n";
+        foreach ($urls as $item) {
+            $xml .= '  <url><loc>'.e($item['loc']).'</loc>';
+            if (! empty($item['lastmod'])) {
+                $xml .= '<lastmod>'.e($item['lastmod']).'</lastmod>';
+            }
+            $xml .= '<priority>'.$item['priority'].'</priority></url>'."\n";
+        }
+        $xml .= '</urlset>';
+
+        return response($xml, 200, ['Content-Type' => 'application/xml; charset=UTF-8']);
     }
 }
