@@ -7,6 +7,7 @@ use App\Models\Subscription;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -87,6 +88,11 @@ class DeviceManager
 
             return true;
         }
+        $cacheKey = "device.ok.v1.{$user->id}.{$id}";
+        $useCache = ! app()->runningUnitTests();
+        if ($useCache && Cache::store('file')->get($cacheKey) === 1) {
+            return true;
+        }
         $device = DB::table('user_devices')->where('user_id', $user->id)->where('id', $id);
         $seen = $device->value('last_seen_at');
         if (! $seen) {
@@ -94,6 +100,9 @@ class DeviceManager
         }
         if ($seen < now()->subMinute()->toDateTimeString()) {
             $device->update(['last_seen_at' => now(), 'ip_address' => $request->ip()]);
+        }
+        if ($useCache) {
+            Cache::store('file')->put($cacheKey, 1, now()->addSeconds(20));
         }
 
         return true;
@@ -107,7 +116,13 @@ class DeviceManager
 
     public function revoke(User $user, ?int $except = null): void
     {
-        DB::table('user_devices')->where('user_id', $user->id)->when($except, fn ($query) => $query->where('id', '!=', $except))->delete();
+        $ids = DB::table('user_devices')->where('user_id', $user->id)->when($except, fn ($query) => $query->where('id', '!=', $except))->pluck('id');
+        if ($ids->isNotEmpty()) {
+            DB::table('user_devices')->whereIn('id', $ids)->delete();
+            foreach ($ids as $revokedId) {
+                Cache::store('file')->forget("device.ok.v1.{$user->id}.{$revokedId}");
+            }
+        }
         if (config('session.driver') === 'database') {
             DB::table(config('session.table'))->where('user_id', $user->id)->when($except, fn ($query) => $query->where('id', '!=', session()->getId()))->delete();
         }
@@ -115,7 +130,11 @@ class DeviceManager
 
     public function forget(Request $request): void
     {
-        DB::table('user_devices')->where('user_id', $request->user()->id)->where('id', $this->current($request))->delete();
+        $deviceId = $this->current($request);
+        DB::table('user_devices')->where('user_id', $request->user()->id)->where('id', $deviceId)->delete();
+        if ($deviceId) {
+            Cache::store('file')->forget("device.ok.v1.{$request->user()->id}.{$deviceId}");
+        }
         Cookie::queue(Cookie::forget(self::COOKIE));
     }
 

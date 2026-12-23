@@ -43,21 +43,23 @@
             ];
 
             // Terms & Courses Accordion Groups (نظام الفصول الدراسية)
-            if (isset($sidebarTerms) && $sidebarTerms->isNotEmpty()) {
+            if (! empty($sidebarTerms)) {
                 foreach ($sidebarTerms as $termIndex => $sidebarTerm) {
+                    $termId = (int) $sidebarTerm['id'];
                     $termItems = [];
-                    foreach ($sidebarTerm->courses as $termCourse) {
-                        $isTermCourseActive = $activeCourseId === (int) $termCourse->id
-                            && ($activeTermId ? $activeTermId === (int) $sidebarTerm->id : $termIndex === 0);
+                    foreach ($sidebarTerm['courses'] as $termCourse) {
+                        $courseId = (int) $termCourse['id'];
+                        $isTermCourseActive = $activeCourseId === $courseId
+                            && ($activeTermId ? $activeTermId === $termId : $termIndex === 0);
                         $termItems[] = [
-                            'href' => route('teacher.course', ['course' => $termCourse->id, 'term' => $sidebarTerm->id]),
-                            'label' => $termCourse->name,
+                            'href' => route('teacher.course', ['course' => $courseId, 'term' => $termId]),
+                            'label' => $termCourse['name'],
                             'icon' => 'courses',
                             'active' => $isTermCourseActive,
                         ];
                     }
                     $navGroups[] = [
-                        'title' => $sidebarTerm->name.' - '.$sidebarTerm->academicYear->name,
+                        'title' => $sidebarTerm['name'].' - '.$sidebarTerm['year'],
                         'icon' => 'terms',
                         'open_default' => $termIndex === 0 && request()->routeIs('teacher'),
                         'items' => $termItems,

@@ -22,10 +22,10 @@ class CourseFile extends Model
     use HasFactory;
 
     #[Scope]
-    protected function forTeacher(Builder $query, User $teacher): void
+    protected function forTeacher(Builder $query, User $teacher, bool $withRelations = true): void
     {
         $query->visibleToTeachers()->select('course_files.*')
-            ->with(['course', 'category', 'lesson.unit', 'unit', 'term.academicYear'])
+            ->when($withRelations, fn ($q) => $q->with(['course', 'category', 'lesson.unit', 'unit', 'term.academicYear']))
             ->addSelect([
                 'favorite_id' => DB::table('teacher_favorites')->select('id')->whereColumn('course_file_id', 'course_files.id')->where('user_id', $teacher->id),
                 'download_count' => DB::table('teacher_downloads')->selectRaw('count(*)')->whereColumn('course_file_id', 'course_files.id')->where('user_id', $teacher->id),

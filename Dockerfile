@@ -46,8 +46,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && apt-get clean \
     && rm -rf /var/lib/apt/lists/*
 
-# Configure Apache DocumentRoot -> /var/www/html/public
-ENV APACHE_DOCUMENT_ROOT=/var/www/html/public
+# Production defaults for fast cloud DB navigation (overridable via host env vars)
+ENV APACHE_DOCUMENT_ROOT=/var/www/html/public \
+    DB_PERSISTENT=true \
+    SESSION_DRIVER=file \
+    CACHE_STORE=file
 RUN sed -ri -e 's!/var/www/html!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/sites-available/*.conf \
     && sed -ri -e 's!/var/www/!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/apache2.conf /etc/apache2/conf-available/*.conf \
     && printf "<Directory /var/www/html/public>\n    AllowOverride All\n    Require all granted\n</Directory>\n" > /etc/apache2/conf-available/laravel.conf \

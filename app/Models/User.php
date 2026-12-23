@@ -63,15 +63,16 @@ class User extends Authenticatable implements MustVerifyEmail
     public function activeCourseAccess(bool $manualOnly = false): Collection
     {
         $today = today()->toDateString();
+        $mode = $manualOnly ? null : $this->accessMode();
 
-        return CourseOffering::query()->where(function ($query) use ($manualOnly, $today) {
+        return CourseOffering::query()->where(function ($query) use ($manualOnly, $today, $mode) {
             $query->whereHas('teachers', fn ($users) => $users->whereKey($this->id));
             if (! $manualOnly) {
                 $query->orWhereHas('invoices', fn ($bills) => $bills->where('user_id', $this->id)
-                    ->where('status', 'paid')->where('mode', $this->accessMode())
+                    ->where('status', 'paid')->where('mode', $mode)
                     ->where(fn ($bill) => $bill->whereHas('subscription', fn ($subscriptions) => $subscriptions->current())
                         ->orWhere(fn ($addon) => $addon->where('kind', 'addon')->where('valid_until', '>=', $today)
-                            ->whereHas('parent', fn ($parent) => $parent->where('user_id', $this->id)->where('mode', $this->accessMode())->where('status', 'paid')->whereHas('subscription', fn ($s) => $s->current())))));
+                            ->whereHas('parent', fn ($parent) => $parent->where('user_id', $this->id)->where('mode', $mode)->where('status', 'paid')->whereHas('subscription', fn ($s) => $s->current())))));
             }
         })->whereHas('term', fn ($query) => $query->visibleToTeachers()
             ->where('starts_on', '<=', $today)->where('ends_on', '>=', $today))

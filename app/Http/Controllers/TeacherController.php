@@ -146,7 +146,7 @@ class TeacherController extends Controller
         $categories = $course->categories()->where('is_active', true)->orderedFor($request->user())
             ->withCount(['files' => fn ($files) => $files->visibleToTeachers()->forRegion($region)])->get();
         $access = $request->user()->activeCourseAccess();
-        $query = $course->files()->forTeacher($request->user());
+        $query = $course->files()->forTeacher($request->user(), withRelations: false);
         if ($request->filled('file')) {
             $query->whereKey($request->integer('file'));
         } else {
@@ -191,6 +191,32 @@ class TeacherController extends Controller
         }
         $cards = LibraryResources::cards($query);
         $files = $cards->getCollection()->collapse();
+        if ($files->isNotEmpty()) {
+            $categoriesById = $categories->keyBy('id');
+            $unitsById = $units->keyBy('id');
+            $lessonsById = $units->flatMap(fn ($u) => $u->lessons->each(fn ($l) => $l->setRelation('unit', $u)))->keyBy('id');
+            $termsById = $course->terms->keyBy('id');
+            $missingCategoryIds = [];
+            foreach ($files as $file) {
+                $file->setRelation('course', $course);
+                if ($categoriesById->has($file->content_category_id)) {
+                    $file->setRelation('category', $categoriesById->get($file->content_category_id));
+                } else {
+                    $missingCategoryIds[] = $file->content_category_id;
+                }
+                $file->setRelation('unit', $file->course_unit_id ? $unitsById->get($file->course_unit_id) : null);
+                $file->setRelation('lesson', $file->lesson_id ? $lessonsById->get($file->lesson_id) : null);
+                $file->setRelation('term', $file->term_id ? $termsById->get($file->term_id) : null);
+            }
+            if ($missingCategoryIds !== []) {
+                $extraCategories = \App\Models\ContentCategory::whereIn('id', array_unique($missingCategoryIds))->get()->keyBy('id');
+                foreach ($files as $file) {
+                    if (! $file->relationLoaded('category')) {
+                        $file->setRelation('category', $extraCategories->get($file->content_category_id));
+                    }
+                }
+            }
+        }
         $favoriteCategoryIds = DB::table('teacher_favorite_categories')
             ->where('user_id', $request->user()->id)
             ->whereIn('content_category_id', $categories->modelKeys())

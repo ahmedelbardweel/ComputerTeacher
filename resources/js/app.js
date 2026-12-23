@@ -1,7 +1,18 @@
 import * as Turbo from '@hotwired/turbo';
 
-// Show the Saudi green progress bar only if a navigation takes longer than 120ms
-Turbo.config.drive.progressBarDelay = 120;
+// Show the Saudi green progress bar quickly if a navigation takes longer than 60ms
+Turbo.config.drive.progressBarDelay = 60;
+
+// Start Turbo prefetch on touchstart for mobile taps (~150ms head start)
+document.addEventListener('touchstart', (event) => {
+    const link = event.target?.closest?.('a[href]');
+    if (!link || link.target || link.hasAttribute('download')) return;
+    if (link.dataset.turbo === 'false' || link.dataset.turboMethod || link.dataset.turboPrefetch === 'false') return;
+    const href = link.getAttribute('href') || '';
+    if (!href || href.startsWith('#') || href.startsWith('mailto:') || href.startsWith('tel:')) return;
+    if (link.origin !== window.location.origin) return;
+    link.dispatchEvent(new MouseEvent('mouseenter', { bubbles: false, cancelable: true }));
+}, { passive: true });
 
 // Preserve sidebar expanded/collapsed state seamlessly before Turbo swaps the DOM
 const applySidebarState = (root = document) => {

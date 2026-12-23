@@ -24,11 +24,14 @@ class TeacherActivity
             'user_id' => $teacher->id, 'resource' => $key, 'course_id' => $course, 'course_unit_id' => $unit,
             'lesson_id' => $lesson, 'course_file_id' => $file, 'term_id' => $term, 'viewed_at' => $time->format('Y-m-d H:i:s.u'),
         ];
+        if ($file === null) {
+            DB::table('teacher_views')->upsert([$row], ['user_id', 'resource'], ['viewed_at', 'course_unit_id', 'lesson_id', 'term_id']);
+
+            return;
+        }
         DB::transaction(function () use ($row, $file, $time): void {
             DB::table('teacher_views')->upsert([$row], ['user_id', 'resource'], ['viewed_at', 'course_unit_id', 'lesson_id', 'term_id']);
-            if ($file !== null) {
-                $this->incrementFileActivity($file, $time->toDateString(), 'previews');
-            }
+            $this->incrementFileActivity($file, $time->toDateString(), 'previews');
         });
     }
 
